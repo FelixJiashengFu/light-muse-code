@@ -86,7 +86,7 @@ try {
 	await bundle()
 	const [dir] = await packager({
 		dir:stage, out, arch, platform, name:appName, executableName:platform === 'linux' ? 'muse-code' : appName,
-		electronVersion:'45.7.0', appBundleId:'io.github.felixjiashengfu.muse-code', appVersion:version,
+		electronVersion:'45.8.2', appBundleId:'io.github.felixjiashengfu.muse-code', appVersion:version,
 		appCategoryType:'public.app-category.developer-tools', icon:icons(), asar:true,
 		prune:false, overwrite:true, download:{cacheRoot:process.env.electron_config_cache},
 		win32metadata:{CompanyName:'FelixJiashengFu', FileDescription:appName, ProductName:appName}

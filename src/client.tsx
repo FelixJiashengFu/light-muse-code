@@ -90,8 +90,8 @@ function Toggle(props: any) {
 				icon={busy ? <span className="dsw-mc-spinner" /> : <Glyph />}
 				iconPosition="start"
 				{...(locked
-					? { material: 'tinted', className: 'bg-rose-600 text-white' }
-					: on ? { material: 'tinted', className: 'bg-blue-600 text-white' } : {})}
+					? { material: 'tinted', className: 'border-0 bg-rose-600 text-white' }
+					: on ? { material: 'tinted', className: 'border-0 bg-blue-600 text-white' } : {})}
 				onClick={() => flip()}
 			>
 				Muse{pending > 0 ? <span className="dsw-mc-badge">{String(pending)}</span> : null}

@@ -61,6 +61,11 @@ function Message({ text }: { text: string }) {
 	})}</div>
 }
 
+/** Names for the kinds that only carry a one-line summary. */
+const KIND_LABELS: Record<string, string> = {
+	subagent: '子代理', subagentResult: '子代理结果', workflow: '工作流', webSearch: '网页搜索', systemNotice: '系统通知'
+}
+
 export const Item = memo(function Item({ item }: any) {
 	const text = String(item.text ?? '')
 	const live = item.status === 'inProgress'
@@ -93,7 +98,7 @@ export const Item = memo(function Item({ item }: any) {
 			return <div className="mc-hint">上下文已压缩</div>
 		default: {
 			const fallback = String(item.fallbackText ?? text)
-			return fallback ? <div className="mc-item"><div className="mc-who">{String(item.kind)}</div><div className="mc-bubble">{fallback}</div></div> : null
+			return fallback ? <div className="mc-item"><div className="mc-who">{KIND_LABELS[item.kind] ?? String(item.kind)}</div><div className="mc-bubble">{fallback}</div></div> : null
 		}
 	}
 })

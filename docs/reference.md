@@ -2,6 +2,18 @@
 
 [使用说明书](user-guide.md) · [返回 README](../README.md) · [插件配置](../cordis.patch.yml)
 
+## 0.5.0 的改动
+
+尚未发布。
+
+- **DSH 版本**　`engines.dsh` 声明支持 `>=0.3.0-rc.4 <0.5.0-0`，已在 0.3.0-rc.4、0.3.0-rc.5 和 0.4.0-alpha.1 中测试。范围外的 DSH 会拒绝加载插件。旧版 DSH 请继续用 v0.4.0。
+- **远程执行主机**　五个聊天工具声明 `host: 'independent'`。DSH 会话把命令放到远程主机执行时，也能继续调用本机的 Muse。
+- **共享会话**　所有路由只接受本人。通过 DSH 共享进来的访客不能读取 Muse 对话，也不能发送任务、审批或调整花费上限。
+- **子代理花费**　子代理、工作流和后台提醒的用量计入上限。以前只统计主会话的调用，[计算方式见下文](#账本)。
+- **默认目录**　没有指定 DSH 会话时使用 DSH 配置的默认目录。以前会误用 DSH 进程的启动目录。
+- **推理档位**　新增「默认」，运行中也可以恢复为由 Muse 决定。旧版 CLI 不支持时会提示错误，保留原档位。
+- **其他**　`muse serve` 报告沙箱不可用时给出对应的处理建议。修复主输入框 Muse 按钮多出的边框。
+
 ## 架构
 
 桌面版和插件版共用 `lib/index.js` 中的 `mountHost`、MuseController、SpendGuard 和 Rust/Wasm 核心。两者分别启动自己的 CLI 子进程，各自保存工作区、偏好与账本。下文中所有 DSH 路由、聊天工具、`cordis.patch.yml` 和 `~/.dsh/` 路径均只适用于插件版。
@@ -124,13 +136,14 @@ HTTP 侧：`GET /budget` 只读，`POST /budget` 接受 `{ action: 'set-cap', ca
   "lastModelId": null,
   "catalogPath": null,
   "sessions": {
-    "<sessionId>": { "serverUsd": 0, "localUsd": 0, "turnUsd": 0, "partial": false, "lastModelId": "muse-spark-1.3-contributor", "updatedAt": 0 }
+    "<sessionId>": { "serverUsd": 0, "localUsd": 0, "turnUsd": 0, "agentUsd": 0, "partial": false, "lastModelId": "muse-spark-1.3-contributor", "updatedAt": 0 }
   }
 }
 ```
 
 - v1 账本增加两个可选字段。`turnIds` 保存最近 500 组成功计费的会话 ID 和回合 ID，防止重启后重复计费。`reservedUsdAtLock` 保存锁定时的预留金额。读取旧账本时，如锁定记录缺少预留，会尝试用目录重算。无法确定预留时继续锁定。
-- 会话花费 = `max(serverUsd, localUsd, turnUsd)`：服务端上报的 `cumulative.cost.usd`、按模型目录重算的累计估计、逐回合累计的估计，三者取最大以避免重复计数。
+- 会话花费 = `max(serverUsd, localUsd, turnUsd)`：服务端上报的 `cumulative.cost.usd`、按模型目录重算的累计估计、逐回合累计的估计，三者取最大以避免重复计数，再加上子代理的 `agentUsd`。
+- **子代理**：`session/tokenUsage` 的累计值不含子代理，用量只出现在 `subagent`、`workflow` 和 `reminderChild` 条目上。同一条目重复上报时只计增量，已包含在上级条目中的下级子代理不重复计算。工作流子任务报告了模型时按该模型计价，其余按当前模型和其后台模型中较贵的单价估算。子代理若另选了更贵的模型，估算会偏低。上下文压缩的摘要调用没有单独计入。
 - **账本损坏 → 锁定（fail-closed）**：JSON 解析失败或 `version` 不认识时，坏文件改名为 `muse-code-spend.json.corrupt-<时间戳>` 保留，插件进入锁定态（`ledger-corrupt`），绝不静默清零。
 - **目录不可用 → 只拒绝、不锁定**：读不到模型目录时无法计算预留，护栏以 `catalog-missing` 拒绝新的调用（fail-closed），但保持未锁定；目录恢复后重新读取即可继续。
 - 锁定原因（`lockedCode`）：`cap-reached`（已花到上限）、`safety-margin`（剩余不足以覆盖下一次最坏成本）、`ledger-corrupt`、`manual`；`catalog-missing` 只是暂停，不写锁定。
@@ -151,7 +164,7 @@ HTTP 侧：`GET /budget` 只读，`POST /budget` 接受 `{ action: 'set-cap', ca
   切换走 `POST /model`（**仅用户**）：活会话用 MSP `session/setModel` 当场切换（历史保留、下一轮起生效；老主机不支持时回退重启），未启动时只存偏好。
   偏好持久化在状态文件 `modelId`；目录之外的模型可在「自定义模型名」里手输（如 `muse-ember-1.1`——目录文件常常落后于服务端），护栏对未知模型按最贵价格预留。
   实际差别主要是钱：以本机目录计，默认的贵模型最坏单次预留可达 $6.592，而 contributor 级别只有 $0.1264——在 $10 上限下后者能跑多得多。
-- **推理档位**：八档按钮（无/极简/低/中/高/超高/最大/拉满），走 `POST /effort`（**仅用户**）。活会话用 `session/setReasoningEffort` 即时改默认（运行中的回合保持原档位）；关闭时只存偏好，
+- **推理档位**：「默认」和八档按钮（无/极简/低/中/高/超高/最大/拉满），走 `POST /effort`（**仅用户**）。活会话用 `session/setReasoningEffort` 即时改默认（运行中的回合保持原档位）；关闭时只存偏好，
   下次启动会话后自动应用。档位只影响思考深度，不改变花费护栏的最坏情况预留（上下文/输出上限不变）。
 - **Meta API 密钥**：显示当前状态（环境变量 `META_API_KEY` 已设置 / `muse auth` 已存密钥 / 未保存用账号登录），密码框粘贴保存、按钮清除。
   保存走 `POST /auth`：密钥经**子进程 stdin**交给 `muse auth set --provider meta --api-key-stdin`（不走命令行、插件不落盘存储，凭据归 Muse 的 `auth.json`）；
@@ -210,7 +223,7 @@ muse sandbox windows setup
 | POST | `/mode` | `{ mode }` 会话内审批模式（面板的模式选择器） |
 | POST | `/model` | `{ modelId }` 选择模型（面板模型区；活会话走 `session/setModel` 不重启，空字符串恢复 Muse 默认）**仅用户** |
 | POST | `/workspace` | `{ path, sessionId? }`，本机目录的绝对路径或 `null`（恢复跟随 DSH）。仅面板操作。 |
-| POST | `/effort` | `{ effort }` 推理档位（`none/minimal/low/medium/high/xhigh/max/ultra`；活会话即时生效，关闭时只存偏好）**仅用户** |
+| POST | `/effort` | `{ effort }` 推理档位（`none/minimal/low/medium/high/xhigh/max/ultra`，空字符串恢复 Muse 默认；活会话即时生效，关闭时只存偏好）**仅用户** |
 | GET/POST | `/auth` | API 密钥状态（GET 只回存在性）与设置（POST `{action:'set',apiKey}` 经 stdin 交给 `muse auth set`）/清除（`muse logout`）**仅用户** |
 | POST | `/options` | `{ disableSandbox }` **仅用户**（无工具对应） |
 | GET | `/budget` | 花费护栏快照 `{ ok, budget }`（只读） |
@@ -228,6 +241,7 @@ SSE 事件（`data: {"type": ...}`）：
 
 - 所有 **POST 必须同时带** `content-type: application/json`（缺失或不是 JSON → 415）和请求头 `x-muse-code: 1`（缺失 → 403）。
   面板是唯一的调用方，普通 HTML 表单或跨站 `fetch` 无法伪造这两个头。
+- DSH 传入的调用者必须是本人（`owner`），否则 → 403。桌面版在进程内调用，不经过此检查。
 - 请求带 `Origin` 头且不等于宿主自身 origin → 403。
 - 请求带 `sec-fetch-site: cross-site` → 403。
 - 请求体上限 64 KiB，超过 → 413。
@@ -306,6 +320,7 @@ cargo clippy --manifest-path core/Cargo.toml --locked --all-targets -- -D warnin
 | `test/desktop-host.test.mjs` | 桌面启动、工作区隔离、请求约束、CLI 重检、模拟 MSP 子进程、预算锁定和退出清理 |
 | `test/core.test.mjs` | Wasm 导入、内存扩容、Unicode 与实例隔离 |
 | `test/budget.test.mjs`、`test/enforcement.test.mjs` | 计价、跨重启去重、配置、账本故障、超限停机和会话切换 |
+| `test/plugin-host.test.mjs` | 插件路由的访客权限、工具的执行主机声明、默认目录与 DSH 版本范围 |
 | `test/session.test.mjs`、`test/msp-launch.test.mjs` | 消息增量、回合结束、待办回补和多平台启动参数 |
 | `test/panel-render.test.mjs`、`test/verify-client.mjs` | 插件注册、请求、输入法、重复提交、代码显示、设置、审批、锁定与解锁 |
 
@@ -316,8 +331,11 @@ cargo clippy --manifest-path core/Cargo.toml --locked --all-targets -- -D warnin
 & $node test\panel-transport.mjs
 ```
 
+提交 PR 时，[自动测试](../.github/workflows/test.yml) 会运行上述检查，并确认 `lib/client.js` 与源码一致。
+
 ## 依赖
 
+- DeepSeek Harness 0.3.0-rc.4 至 0.4.x（仅插件版）。
 - 运行时：`@deepseek-ai/schemastery`（`Config` schema，安装插件时自动装）。
 - 仅构建客户端时：`esbuild` + Tailwind CSS v4 + `@ui-sdk/core` / `@ui-sdk/react`（Liquid Glass 组件的精确 beta `0.1.0-beta.13`，打进 `lib/client.js`）。
 - 本机已安装 Muse Code CLI（`muse --version` 可用）且已登录。

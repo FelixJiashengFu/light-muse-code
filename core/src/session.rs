@@ -116,8 +116,10 @@ impl Session {
             "session/modelChanged" if p["modelId"].as_str().is_some_and(|id| !id.is_empty()) => {
                 json!({"snapshot":true,"session":{"modelId":p["modelId"]}})
             }
+            // Null means the default was cleared and the host decides again.
             "session/reasoningEffortChanged"
-                if p["reasoningEffort"].as_str().is_some_and(|s| !s.is_empty()) =>
+                if p.get("reasoningEffort")
+                    .is_some_and(|v| v.is_null() || v.as_str().is_some_and(|s| !s.is_empty())) =>
             {
                 json!({"snapshot":true,"effort":p["reasoningEffort"]})
             }
