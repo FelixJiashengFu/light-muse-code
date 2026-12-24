@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | Mac，Apple 芯片（M 系列） | [macOS arm64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-arm64.zip) | 解压，把 `Muse Code.app` 拖到「应用程序」后打开 |
 | Mac，Intel 处理器 | [macOS x64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-x64.zip) | 同上。可在苹果菜单 → 关于本机确认芯片 |
-| Windows，Intel 或 AMD 64 位 | [Windows x64 v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-Windows-x64.zip) | 全部解压，在解压后的文件夹内双击 `Muse Code.exe`，保留同目录的文件 |
+| Windows，Intel 或 AMD 64 位 | [Windows x64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Windows-x64.zip) | 全部解压，在解压后的文件夹内双击 `Muse Code.exe`，保留同目录的文件 |
 | Linux，x86-64 图形桌面 | [Linux x64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Linux-x64.tar.gz) | 解压，进入 `Muse Code-linux-x64` 目录，运行 `./muse-code` |
 | 已有 DeepSeek Harness | [插件 ZIP v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/dsh-muse-code-v0.5.0.zip) | 需要 Harness 0.3.0-rc.4 至 0.4.x。解压后按[插件版入门](#插件版入门)添加本地目录 |
 
