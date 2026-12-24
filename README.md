@@ -32,11 +32,9 @@
 | --- | --- | --- |
 | **macOS · Apple 芯片** | [下载 v0.5.0 arm64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-arm64.zip) | M 系列 Mac，解压后将 `Muse Code.app` 拖入「应用程序」 |
 | **macOS · Intel** | [下载 v0.5.0 x64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-x64.zip) | Intel Mac，解压后打开 `Muse Code.app` |
-| **Windows · x64** | [下载 v0.4.0 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
+| **Windows · x64** | [下载 v0.5.0 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
 | **Linux · x64** | [下载 v0.5.0 tar.gz](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Linux-x64.tar.gz) | 解压后在图形桌面进入应用目录，运行 `./muse-code` |
 | **DeepSeek Harness** | [下载 v0.5.0 插件 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/dsh-muse-code-v0.5.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
-
-v0.5.0 目前提供插件、macOS 和 Linux 桌面包。Windows 桌面包仍为 v0.4.0，其花费上限不计入子代理的用量。
 
 > [!IMPORTANT]
 > macOS 包使用 ad-hoc 签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。请从[本项目发布页](https://github.com/FelixJiashengFu/dsh-muse-code/releases)下载，并核对对应版本的 SHA-256 校验值（[v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/SHA256SUMS.txt) · [v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/SHA256SUMS.txt)）。系统可能会拦截首次启动。
@@ -92,7 +90,7 @@ v0.5.0 目前提供插件、macOS 和 Linux 桌面包。Windows 桌面包仍为 
 
 ## 验证与开发
 
-**v0.5.0**　在真实的 DeepSeek Harness 0.3.0-rc.4、0.3.0-rc.5 和 0.4.0-alpha.1 中检查了安装、开关、面板对话、聊天工具、推理档位和花费记录。测试使用模拟的 Muse 和模型服务，协议字段对照 Muse Code SDK 1.5.5 的类型定义，尚未用真实的 Muse Code 1.5 会话复测。macOS（arm64、x64）和 Linux 桌面包通过了启动检查，其中 macOS x64 包在 Apple 芯片 Mac 上经 Rosetta 2 运行，未在 Intel Mac 上试过。[改动说明](docs/reference.md#050-的改动)
+**v0.5.0**　在真实的 DeepSeek Harness 0.3.0-rc.4、0.3.0-rc.5 和 0.4.0-alpha.1 中检查了安装、开关、面板对话、聊天工具、推理档位和花费记录。测试使用模拟的 Muse 和模型服务，协议字段对照 Muse Code SDK 1.5.5 的类型定义。另在 Mac 上用脚本调用本版代码，接入真实的 Muse Code 1.5.5 和 `muse-spark-1.3` 完成了一条文字消息，后台提醒的花费已计入上限。真实 Muse 下的桌面窗口、Harness 内使用、审批、工具调用和其他模型尚未测试。macOS（arm64、x64）、Windows 和 Linux 桌面包通过了启动检查，其中 macOS x64 包在 Apple 芯片 Mac 上经 Rosetta 2 运行，未在 Intel Mac 上试过。[改动说明](docs/reference.md#050-的改动)
 
 v0.4.0 已在 [四个平台的构建任务](https://github.com/FelixJiashengFu/dsh-muse-code/actions/runs/48936459821) 中完成自动测试、打包与启动检查。Apple Silicon Mac 另用 Muse CLI 1.4.28 和 `muse-ember-1.1` 完成了真实问答。首页截图在实际应用中使用演示数据拍摄。
 
