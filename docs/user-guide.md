@@ -10,13 +10,13 @@
 
 | 你的环境 | 下载 | 打开方式 |
 | --- | --- | --- |
-| Mac，Apple 芯片（M 系列） | [macOS arm64 v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-macOS-arm64.zip) | 解压，把 `Muse Code.app` 拖到「应用程序」后打开 |
-| Mac，Intel 处理器 | [macOS x64 v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-macOS-x64.zip) | 同上。可在苹果菜单 → 关于本机确认芯片 |
+| Mac，Apple 芯片（M 系列） | [macOS arm64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-arm64.zip) | 解压，把 `Muse Code.app` 拖到「应用程序」后打开 |
+| Mac，Intel 处理器 | [macOS x64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-x64.zip) | 同上。可在苹果菜单 → 关于本机确认芯片 |
 | Windows，Intel 或 AMD 64 位 | [Windows x64 v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-Windows-x64.zip) | 全部解压，在解压后的文件夹内双击 `Muse Code.exe`，保留同目录的文件 |
 | Linux，x86-64 图形桌面 | [Linux x64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Linux-x64.tar.gz) | 解压，进入 `Muse Code-linux-x64` 目录，运行 `./muse-code` |
 | 已有 DeepSeek Harness | [插件 ZIP v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/dsh-muse-code-v0.5.0.zip) | 需要 Harness 0.3.0-rc.4 至 0.4.x。解压后按[插件版入门](#插件版入门)添加本地目录 |
 
-**首次打开前**，请确认下载来自本仓库。macOS 包使用本地临时签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。系统可能显示安全提示。可将文件的 SHA-256 与 对应版本的 SHA256SUMS.txt（[v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/SHA256SUMS.txt) · [v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/SHA256SUMS.txt)） 中同名文件的值逐字核对。若不一致，请停止运行并重新下载。无需关闭系统安全保护。
+**首次打开前**，请确认下载来自本仓库。macOS 包使用本地临时签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。系统可能显示安全提示。可将文件的 SHA-256 与对应版本的 SHA256SUMS.txt（[v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/SHA256SUMS.txt) · [v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/SHA256SUMS.txt)） 中同名文件的值逐字核对。若不一致，请停止运行并重新下载。无需关闭系统安全保护。
 
 GitHub 自动生成的 **Source code** 供开发者构建使用。旧版 HTML 预览只模拟界面，不能连接真实模型。
 
