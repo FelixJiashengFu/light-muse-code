@@ -120,6 +120,7 @@ export function BudgetBar({ budget, desktop = false }: any) {
 					<div className="mc-budget-sub">
 						<span>安全预留 <strong>{usd(reserved)}</strong></span>
 						<span>{budget.calls ?? 0} 次调用</span>
+						{budget.agentUsd > 0 && <span>含子代理约 {usd(budget.agentUsd)}</span>}
 						<span>上限来自{capSourceLabel(budget.capSource)}</span>
 					</div>
 					{locked && <div className="mc-warn-body" role="alert">

@@ -165,7 +165,7 @@ impl Budget {
             "reservedUsd":reserve, "availableUsd":round_usd(remaining-reserve).max(0.0),
             "locked":ledger.locked, "lockedCode":ledger.locked_code, "lockedReason":ledger.locked_reason,
             "lockedAt":ledger.locked_at, "spentUsdAtLock":ledger.spent_usd_at_lock, "status":status,
-            "calls":self.calls, "sessions":ledger.session_count(), "partial":ledger.partial(),
+            "agentUsd":ledger.agent_spend(), "calls":self.calls, "sessions":ledger.session_count(), "partial":ledger.partial(),
             "catalogOk":self.catalog.max_prices.is_some(), "catalogPath":self.catalog.catalog_path,
             "lastModelId":ledger.last_model_id, "updatedAt":ledger.updated_at, "models":self.catalog.choices,
         })
@@ -250,6 +250,12 @@ impl Budget {
                 }
                 json!(changed)
             }
+            "recordAgentUsage" => {
+                json!(
+                    self.ledger
+                        .record_agent(&self.catalog, &args["report"], now)
+                )
+            }
             "lock" => {
                 let changed = !self.ledger.locked;
                 if changed {
@@ -313,6 +319,56 @@ mod tests {
         budget.dispatch("reset", json!({"now":3})).unwrap();
         assert_eq!(budget.evaluate(None)["reasonCode"], "catalog-missing");
         assert_eq!(budget.evaluate(Some(1.0))["allowed"], true);
+    }
+
+    #[test]
+    fn child_agents_add_to_the_session_total_once() {
+        let mut budget = Budget::default();
+        let mut run = |op: &str, args| budget.dispatch(op, args).unwrap();
+        run(
+            "reloadCatalog",
+            json!({"rows":[
+                {"model_id":"m","background_agent_model":"b","cost":{"input":"1","output":"0"}},
+                {"model_id":"b","cost":{"input":"2","output":"0"}},
+                {"model_id":"dear","cost":{"input":"9","output":"0"}}
+            ]}),
+        );
+        let item = |item| json!({"report":{"sessionId":"s","modelId":"m","item":item}});
+        run(
+            "recordUsage",
+            json!({"report":{"sessionId":"s","modelId":"m","cumulative":{"promptTokens":1000000}}}),
+        );
+        let agent =
+            |tokens| item(json!({"itemId":"a","kind":"subagent","usage":{"inputTokens":tokens}}));
+        assert_eq!(run("recordAgentUsage", agent(500_000)), true);
+        assert_eq!(run("spentUsd", Value::Null), 2.0);
+        // A repeated or stale revision is free, growth counts the difference.
+        assert_eq!(run("recordAgentUsage", agent(500_000)), false);
+        assert_eq!(run("recordAgentUsage", agent(100_000)), false);
+        assert_eq!(run("recordAgentUsage", agent(1_000_000)), true);
+        assert_eq!(run("spentUsd", Value::Null), 3.0);
+        // Nested children are already inside their ancestor's total.
+        for owner in ["parentSubagentId", "workflowRunId"] {
+            let mut nested =
+                json!({"itemId":owner,"kind":"subagent","usage":{"inputTokens":9000000}});
+            nested[owner] = json!("x");
+            assert_eq!(run("recordAgentUsage", item(nested)), false);
+        }
+        // Workflow children carry their own model and a counted-once total.
+        let workflow = item(json!({"itemId":"w","kind":"workflow","children":[
+            {"childId":"1","attempt":1,"modelId":"dear","totalTokens":1000000,
+                "usage":{"inputTokens":1,"outputTokens":0}},
+            {"childId":"1","attempt":2,"usage":{"inputTokens":1000000,"outputTokens":0}},
+            {"childId":"2","attempt":1}
+        ]}));
+        assert_eq!(run("recordAgentUsage", workflow.clone()), true);
+        assert_eq!(run("recordAgentUsage", workflow), false);
+        assert_eq!(run("spentUsd", Value::Null), 14.0);
+        assert_eq!(run("snapshot", Value::Null)["agentUsd"], 13.0);
+        let raw = run("payload", Value::Null).to_string();
+        let restored = Ledger::restore(&raw).unwrap();
+        assert_eq!(restored.spend(), 14.0);
+        assert!(Ledger::restore(&raw.replace("\"agentUsd\":13.0", "\"agentUsd\":-1.0")).is_none());
     }
 
     #[test]

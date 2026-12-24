@@ -793,6 +793,33 @@ test('setReasoningEffort：偏好在启动后自动应用，活会话可改，�
 
 	await assert.rejects(() => controller.setReasoningEffort('ludicrous'), /未知的推理档位/)
 	assert.equal(controller.snapshot().effort, 'max', '非法档位不得改状态')
+
+	await controller.clearReasoningEffort()
+	assert.equal(controller.snapshot().effort, null, '清除后由主机决定档位')
+	assert.equal(controller.snapshot().effortPref, null)
+	hosts[0].notify('session/reasoningEffortChanged', { sessionId: 'ses_fake', reasoningEffort: 'low', source: 'user' })
+	await waitFor(() => controller.snapshot().effort === 'low', 5_000, '其他客户端设置的档位应显示')
+	hosts[0].notify('session/reasoningEffortChanged', { sessionId: 'ses_fake', reasoningEffort: null, source: 'user' })
+	await waitFor(() => controller.snapshot().effort === null, 5_000, '其他客户端清除的档位应显示')
+})
+
+test('子代理花费计入上限，超限时停止会话', { timeout: 30_000 }, async (t) => {
+	const env = fixture(t)
+	const { controller, hosts } = wireRestartable(env)
+	t.after(async () => { try { await controller.stop() } catch { /* ignore */ } })
+	await controller.start()
+	const report = inputTokens => hosts[0].notify('item/updated', { sessionId: 'ses_fake', item: {
+		itemId: 'agent-1', revision: inputTokens, kind: 'subagent', status: 'inProgress',
+		usage: { inputTokens, outputTokens: 0, cachedTokens: 0, reasoningTokens: 0 }
+	} })
+	report(10_000_000)
+	await waitFor(() => env.budget.snapshot().agentUsd === 1, 5_000, '子代理用量应计费')
+	assert.equal(env.budget.snapshot().spentUsd, 1)
+	assert.equal(controller.snapshot().enabled, true)
+	report(99_000_000)
+	await waitFor(() => env.budget.locked && controller.status === 'off', 5_000, '子代理超限应停止会话')
+	assert.equal(env.budget.snapshot().spentUsd, 9.9)
+	assert.equal(env.budget.snapshot().lockedCode, 'safety-margin')
 })
 
 test('setApprovalMode：ack 与通知都折叠进快照，面板选中态随之更新', { timeout: 30_000 }, async (t) => {

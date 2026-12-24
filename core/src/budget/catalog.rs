@@ -195,6 +195,28 @@ impl Catalog {
         self.row(model).and_then(Row::prices).or(self.max_prices)
     }
 
+    /// Child agents rarely name their model. Assume the dearer of the session
+    /// model and its background model, like the reserve does.
+    pub fn agent_price(&self, model: Option<&str>) -> Option<Prices> {
+        let own = self.price_for(model)?;
+        let Some(background) = self
+            .row(model)
+            .and_then(|r| r.background_agent_model.as_deref())
+        else {
+            return Some(own);
+        };
+        let other = self.price_for(Some(background))?;
+        Some(Prices {
+            input: own.input.max(other.input),
+            output: own.output.max(other.output),
+            cached: own.cached.max(other.cached),
+        })
+    }
+
+    pub fn has(&self, model: &str) -> bool {
+        self.index.contains_key(model)
+    }
+
     fn bound(&self, row: Option<&Row>) -> Option<f64> {
         let prices = row.and_then(Row::prices);
         let worst = prices.or(self.max_prices)?.worst(

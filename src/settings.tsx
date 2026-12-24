@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { BASE, get, post, store, usd, useSnapshot } from './store'
 import { Icon } from './icons'
 
-/** Reasoning-effort tiers (POST /effort); the wire vocabulary is closed. */
+/** Reasoning-effort tiers (POST /effort). The empty value returns to Muse's own default. */
 export const EFFORT_OPTIONS = [
+	{ value: '', short: '默认' },
 	{ value: 'none', short: '无' },
 	{ value: 'minimal', short: '极简' },
 	{ value: 'low', short: '低' },
@@ -305,7 +306,7 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 									key={option.value}
 									className="mc-btn"
 									aria-pressed={active}
-									title={option.value}
+									title={option.value || '由 Muse 决定'}
 									disabled={updating} onClick={() => changeEffort(option.value)}
 								>
 									{option.short}

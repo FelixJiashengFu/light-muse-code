@@ -266,6 +266,13 @@ function SandboxProbeOutput({ probe }: any) {
 	)
 }
 
+/** What to do about the reasons `muse serve` reports since 1.4. */
+const SANDBOX_HELP: Record<string, string> = {
+	userNamespacesDenied: '系统禁止了非特权用户命名空间，Linux 沙箱依赖它。请让管理员放开此限制后重启 Muse。',
+	bubblewrapUnavailable: '没有找到可用的 bubblewrap。请用系统包管理器安装 bubblewrap 后重启 Muse。',
+	setupRequired: '沙箱尚未完成初始化。请按 Muse 的提示完成设置后重启 Muse。'
+}
+
 /**
  * The sandbox posture strip. This is the only surface that can flip the
  * unsandboxed mode: no Muse tool and no agent-facing route reaches it.
@@ -344,6 +351,7 @@ export function SandboxNotice() {
 			<div className="mc-warn-body">
 				{`sandboxAvailability = ${String(host.sandbox ?? 'unavailable')}${reason}：Muse 的 shell 工具会直接失败。`}
 			</div>
+			{SANDBOX_HELP[host.sandboxReason] ? <div className="mc-warn-body">{SANDBOX_HELP[host.sandboxReason]}</div> : null}
 			<div className="mc-warn-body">
 				「检测沙箱」会运行只读的 <code>muse sandbox windows check</code> 并原样显示输出
 				{isWindows ? <>；修复安装产物请运行 <code>muse sandbox windows setup</code>。</> : <>（Windows 沙箱检查命令，非 Windows 平台会如实报告不需要 Windows）。</>}

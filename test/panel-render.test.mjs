@@ -549,7 +549,7 @@ await check('effort-tier-buttons', async () => {
 	const active = buttonByText(handle, '高')
 	assert.ok(active, 'effort tier buttons rendered')
 	assert.equal(active.props['aria-pressed'], true, 'standing effort tier is_highlighted')
-	for (const label of ['无', '极简', '低', '中', '超高', '最大', '拉满']) {
+	for (const label of ['默认', '无', '极简', '低', '中', '超高', '最大', '拉满']) {
 		assert.ok(buttonByText(handle, label), 'tier offered: ' + label)
 	}
 	await press(handle, buttonByText(handle, '拉满'))
