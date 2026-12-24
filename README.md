@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="#下载">下载 v0.4.0</a> ·
+  <a href="#下载">下载 v0.5.0</a> ·
   <a href="docs/user-guide.md">中文使用说明书</a> ·
   <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-guide-zh.html">离线说明书</a> ·
   <a href="docs/reference.md">技术参考</a> ·
@@ -28,16 +28,18 @@
 
 ## 下载
 
-| 平台 | v0.4.0 安装包 | 如何打开 |
+| 平台 | 安装包 | 如何打开 |
 | --- | --- | --- |
-| **macOS · Apple 芯片** | [下载 arm64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-macOS-arm64.zip) | M 系列 Mac，解压后将 `Muse Code.app` 拖入「应用程序」 |
-| **macOS · Intel** | [下载 x64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-macOS-x64.zip) | Intel Mac，解压后打开 `Muse Code.app` |
-| **Windows · x64** | [下载 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
-| **Linux · x64** | [下载 tar.gz](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-Linux-x64.tar.gz) | 解压后在图形桌面进入应用目录，运行 `./muse-code` |
-| **DeepSeek Harness** | [下载插件 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
+| **macOS · Apple 芯片** | [下载 v0.4.0 arm64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-macOS-arm64.zip) | M 系列 Mac，解压后将 `Muse Code.app` 拖入「应用程序」 |
+| **macOS · Intel** | [下载 v0.4.0 x64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-macOS-x64.zip) | Intel Mac，解压后打开 `Muse Code.app` |
+| **Windows · x64** | [下载 v0.4.0 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
+| **Linux · x64** | [下载 v0.5.0 tar.gz](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Linux-x64.tar.gz) | 解压后在图形桌面进入应用目录，运行 `./muse-code` |
+| **DeepSeek Harness** | [下载 v0.5.0 插件 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/dsh-muse-code-v0.5.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
+
+v0.5.0 目前提供插件和 Linux 桌面包。macOS 和 Windows 桌面包仍为 v0.4.0，其花费上限不计入子代理的用量。
 
 > [!IMPORTANT]
-> macOS 包使用 ad-hoc 签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。请从[本项目发布页](https://github.com/FelixJiashengFu/dsh-muse-code/releases/tag/v0.4.0)下载，并核对 [SHA-256 校验值](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/SHA256SUMS.txt)。系统可能会拦截首次启动。
+> macOS 包使用 ad-hoc 签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。请从[本项目发布页](https://github.com/FelixJiashengFu/dsh-muse-code/releases)下载，并核对 对应版本的 SHA-256 校验值（[v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/SHA256SUMS.txt) · [v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/SHA256SUMS.txt)）。系统可能会拦截首次启动。
 
 ## 启动桌面版
 
@@ -62,7 +64,7 @@
 ## 在 Harness 中使用
 
 > [!NOTE]
-> 源码中的 0.5.0 尚未发布，支持 DeepSeek Harness **0.3.0-rc.4 至 0.4.x**。上方的 ZIP 仍是 v0.4.0。想先用新版，请克隆本仓库，把仓库目录当作插件目录添加。
+> v0.5.0 插件支持 DeepSeek Harness **0.3.0-rc.4 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
 
 安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 后，解压上方的插件 ZIP。打开 **插件 → 添加插件**，填入包含 `package.json` 和 `cordis.patch.yml` 的目录绝对路径。安装后点 **立即启用**。
 
@@ -90,7 +92,7 @@
 
 ## 验证与开发
 
-**0.5.0（未发布）**　在真实的 DeepSeek Harness 0.3.0-rc.4、0.3.0-rc.5 和 0.4.0-alpha.1 中检查了安装、开关、面板对话、聊天工具、推理档位和花费记录。测试使用模拟的 Muse 和模型服务，协议字段对照 Muse Code SDK 1.5.5 的类型定义，尚未用真实的 Muse Code 1.5 会话复测。[改动说明](docs/reference.md#050-的改动)
+**v0.5.0**　在真实的 DeepSeek Harness 0.3.0-rc.4、0.3.0-rc.5 和 0.4.0-alpha.1 中检查了安装、开关、面板对话、聊天工具、推理档位和花费记录。测试使用模拟的 Muse 和模型服务，协议字段对照 Muse Code SDK 1.5.5 的类型定义，尚未用真实的 Muse Code 1.5 会话复测。Linux 桌面包通过了启动检查。[改动说明](docs/reference.md#050-的改动)
 
 v0.4.0 已在 [四个平台的构建任务](https://github.com/FelixJiashengFu/dsh-muse-code/actions/runs/48936459821) 中完成自动测试、打包与启动检查。Apple Silicon Mac 另用 Muse CLI 1.4.28 和 `muse-ember-1.1` 完成了真实问答。首页截图在实际应用中使用演示数据拍摄。
 
