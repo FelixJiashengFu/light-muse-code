@@ -1,0 +1,4 @@
+# esbuild embeds CSS as text. A CR in the working copy changes the JS bytes.
+*.css text eol=lf
+lib/client.js text eol=lf
+*.wasm binary
