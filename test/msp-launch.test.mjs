@@ -61,6 +61,13 @@ test('Windows Harness 优先使用环境变量指定的本机绝对 exe 路径',
 	assert.deepEqual(resolveMuseLaunch({ MUSE_BIN: binary }, 'win32').argv, [binary, 'serve'])
 })
 
+test('Windows 不解析带命令元字符的启动脚本路径', t => {
+	const dir = mkdtempSync(join(tmpdir(), 'muse&test-'))
+	t.after(() => rmSync(dir, { recursive: true, force: true }))
+	writeFileSync(join(dir, 'muse.cmd'), '')
+	assert.throws(() => resolveMuseLaunch({ MUSE_INSTALL_DIR: dir }, 'win32'), /MUSE_BIN/)
+})
+
 test('darwin：MUSE_BIN 指向真实文件时优先使用', (t) => {
 	const dir = mkdtempSync(join(tmpdir(), 'muse-launch-'))
 	t.after(() => rmSync(dir, { recursive: true, force: true }))
