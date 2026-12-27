@@ -103,3 +103,15 @@ test('插件声明了支持的 DSH 版本', () => {
 	const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
 	assert.match(manifest.engines.dsh, /^>=\d+\.\d+\.\d+\S* <\d+\.\d+\.\d+-0$/)
 })
+
+test('项目记录仅本人可用，拒绝匿名、未选项目和无会话的保存请求', async t => {
+	const { call, routes } = await mount(t)
+	assert.equal(routes.has(base + '/history'), true)
+	const peer = { principal: { kind: 'owner' } }
+	const body = { action: 'list', workspace: tmpdir() }
+	assert.equal((await call('/history', { method: 'POST', body })).status, 403)
+	assert.equal((await call('/history', { method: 'POST', body, peer })).status, 400)
+	assert.equal((await call('/workspace', { method: 'POST', body: { path: tmpdir() }, peer })).status, 200)
+	assert.deepEqual((await call('/history', { method: 'POST', body, peer })).body.entries, [])
+	assert.equal((await call('/history', { method: 'POST', body: { ...body, action: 'save' }, peer })).status, 400)
+})

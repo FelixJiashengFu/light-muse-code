@@ -89,6 +89,12 @@ function runTurn(frame) {
 	// Notifications follow the ack, like a real host.
 	setImmediate(() => {
 		notify('turn/started', { sessionId: SESSION_ID, turnId: TURN_ID })
+		const text = frame.params?.input?.[0]?.text ?? ''
+		for (const [kind, value] of [['userMessage', text], ['agentMessage', '收到：' + text]]) {
+			notify('item/completed', { sessionId: SESSION_ID, item: {
+				kind, itemId: kind + '-' + frame.id, status: 'completed', text: value
+			} })
+		}
 		notify('session/tokenUsage', {
 			sessionId: SESSION_ID,
 			modelId: MODEL_ID,
