@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { BASE, post, store } from './store'
+import { isMessage } from '../lib/conversation.js'
 import { Icon } from './icons'
 import { conversation, fitsPrompt, quoteMessages, type Message } from './record-format'
 import { dateLabel, Match, RecordReader, type RecordDetail, type Summary, type ExportFile } from './record-reader'
@@ -41,7 +42,7 @@ export function Records({ snapshot, workspace, sessionId, draft, close, applyDra
 	const active = snapshot.enabled && !!snapshot.session
 	const idle = active && snapshot.status === 'idle' && !snapshot.disconnected
 	const canQuote = idle && !snapshot.budget?.locked && !snapshot.approvals.length && !snapshot.questions.length
-	const available = idle && snapshot.items.some((item: Message) => item.kind === 'userMessage' || item.kind === 'agentMessage')
+	const available = idle && snapshot.items.some(isMessage)
 	const endpoint = BASE + '/history'
 	const currentId = snapshot.session?.sessionId
 

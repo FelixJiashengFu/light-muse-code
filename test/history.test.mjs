@@ -179,3 +179,35 @@ test('切换项目时，仍在队列中的自动保存写回原来的项目', as
 	live.workspaceOverride = project
 	assert.equal((await ask('list')).entries.length, 1)
 })
+
+test('记录达到窗口上限时提示范围，早期内容移出窗口后不静默覆盖旧记录', async t => {
+	const { ask, live } = await fixture(t)
+	live.items = Array.from({ length: 400 }, (_, i) => ({ kind: 'userMessage', text: '消息 ' + i }))
+	const { entry } = await ask('save')
+	assert.equal(entry.limited, true)
+	live.items = [...live.items.slice(1), { kind: 'agentMessage', text: '新的回复' }]
+	await assert.rejects(ask('save'), /较早/)
+	assert.equal((await ask('read', { id: entry.id })).entry.messages[0].text, '消息 0')
+})
+
+test('正在保存时发起删除并结束会话，不会在删除确认后重新创建记录', async t => {
+	const { ask, live, history } = await fixture(t)
+	const { entry } = await ask('save')
+	await ask('auto', { enabled: true })
+	const deletion = ask('delete', { id: entry.id, confirm: true })
+	history.onTurn(live)
+	live.session = undefined
+	history.reset()
+	await deletion
+	await history.flush()
+	assert.equal((await ask('list')).entries.length, 0)
+})
+
+test('损坏记录的标题和格式不能产生无效日期，也不影响读取其他会话', async t => {
+	const { ask, state } = await fixture(t)
+	await ask('save')
+	const path = join(state, (await readdir(state, { recursive: true })).find(name => name.endsWith('.json')))
+	const row = JSON.parse(await readFile(path, 'utf8'))
+	await writeFile(path, JSON.stringify({ ...row, savedAt: Number.MAX_SAFE_INTEGER }))
+	assert.equal((await ask('list')).unreadable, 1)
+})

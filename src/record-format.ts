@@ -1,10 +1,6 @@
 export type Message = { kind: 'userMessage' | 'agentMessage', text: string }
 
-export function conversation(items: (Message & { status?: string })[]): Message[] {
-	return items.filter(item => (item?.kind === 'userMessage' || item?.kind === 'agentMessage') &&
-		typeof item.text === 'string' && item.text.trim() && item.status !== 'inProgress')
-		.map(({ kind, text }) => ({ kind, text }))
-}
+export { conversation } from '../lib/conversation.js'
 
 export const author = (message: Message) => message.kind === 'userMessage' ? '你' : 'Muse'
 

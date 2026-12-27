@@ -132,9 +132,7 @@ export function Panel(props: any) {
 	function setDraft(value: string | ((current: string) => string)) {
 		updateDraft(current => {
 			if (typeof value === 'string') return { workspace, text: value }
-			if (current.workspace !== workspace && store.get().workspacePref !== workspace &&
-				store.get().session?.workspaceRoot !== workspace) return current
-			return { workspace, text: value(current.workspace === workspace ? current.text : '') }
+			return current.workspace === workspace ? { workspace, text: value(current.text) } : current
 		})
 	}
 	const [settings, setSettings] = useState('')
@@ -201,7 +199,7 @@ export function Panel(props: any) {
 		return () => observer.disconnect()
 	}, [away, settings, items.length, snapshot.enabled])
 	const choose = (task: string) => {
-		setDraft(current => current.trim() ? current + '\n' + task : task)
+		setDraft(draft.trim() ? draft + '\n' + task : task)
 		input.current?.focus()
 	}
 
