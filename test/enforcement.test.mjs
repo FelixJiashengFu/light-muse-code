@@ -173,14 +173,14 @@ class InProcessMuseHost {
 	 * @param {string} [options.sessionId] - session id.
 	 * @param {string} [options.turnId] - turn id.
 	 * @param {string} [options.modelId] - model id reported by the session.
-	 * @param {boolean} [options.rejectSetModel] - refuse session/setModel like an older host.
+	 * @param {{code: number, message: string}} [options.setModelError] - reject session/setModel with this RPC error.
 	 */
-	constructor({ costUsd = 9.99, sessionId = 'ses_fake', turnId = 'turn_1', modelId = 'muse-spark-1.3-contributor', rejectSetModel = false } = {}) {
+	constructor({ costUsd = 9.99, sessionId = 'ses_fake', turnId = 'turn_1', modelId = 'muse-spark-1.3-contributor', setModelError } = {}) {
 		this.costUsd = costUsd
 		this.sessionId = sessionId
 		this.turnId = turnId
 		this.modelId = modelId
-		this.rejectSetModel = rejectSetModel
+		this.setModelError = setModelError
 		this.stdout = new PassThrough()
 		this.stderr = new PassThrough()
 		this.stdin = new PassThrough()
@@ -350,8 +350,8 @@ class InProcessMuseHost {
 				return
 			}
 			case 'session/setModel': {
-				if (this.rejectSetModel) {
-					this.replyError(frame, -32601, 'method not found')
+				if (this.setModelError) {
+					this.replyError(frame, this.setModelError.code, this.setModelError.message)
 					return
 				}
 				const wanted = frame.params?.model?.modelId
@@ -764,9 +764,61 @@ test('setModel：活会话走 session/setModel 不重启，历史与子进程保
 	assert.equal(env.budget.snapshot().reservedUsd, 6.591988)
 })
 
+test('setModel：模型不可用时保留空闲会话、历史、偏好和预算预留', async t => {
+	const env = fixture(t)
+	const { controller, hosts } = wireRestartable(env, {
+		setModelError: { code: -32602, message: 'model unavailable' }
+	}, { modelId: 'muse-spark-1.3-contributor' })
+	t.after(() => controller.stop())
+	await controller.start()
+	hosts[0].notify('item/completed', { item: {
+		itemId: 'reply', revision: 1, kind: 'agentMessage', status: 'completed', text: '保留这条回复'
+	} })
+	const before = controller.snapshot()
+	assert.equal(before.items[0].text, '保留这条回复')
+	await assert.rejects(controller.setModel('muse-wonder-1.0'), { code: -32602, message: 'model unavailable' })
+	const after = controller.snapshot()
+	assert.equal(hosts.length, 1)
+	assert.equal(hosts[0].exitCode, null)
+	assert.deepEqual(after.session, before.session)
+	assert.deepEqual(after.items, before.items)
+	assert.equal(after.modelIdPref, before.modelIdPref)
+	assert.equal(after.budget.reservedUsd, before.budget.reservedUsd)
+})
+
+test('setModel：运行中切换被拒后保留原模型偏好', async t => {
+	const env = fixture(t)
+	const modelId = 'muse-spark-1.3-contributor'
+	const { controller, hosts } = wireRestartable(env, {
+		setModelError: { code: -32602, message: 'model unavailable' }
+	}, { modelId })
+	t.after(() => controller.stop())
+	await controller.start()
+	hosts[0].notify('turn/started', { turnId: 'active' })
+	await assert.rejects(controller.setModel('muse-wonder-1.0'), { code: -32602 })
+	assert.equal(controller.snapshot().modelIdPref, modelId)
+	assert.equal(controller.session.modelId, modelId)
+	assert.equal(controller.status, 'running')
+	assert.equal(hosts.length, 1)
+})
+
+test('setModel：有待审批时拒绝清空偏好且保留审批', async t => {
+	const env = fixture(t)
+	const modelId = 'muse-wonder-1.0'
+	const { controller, hosts } = wireRestartable(env, {}, { modelId })
+	t.after(() => controller.stop())
+	await controller.start()
+	hosts[0].notify('approval/requested', { approvalId: 'pending' })
+	await assert.rejects(controller.setModel(''), /待审批/)
+	assert.equal(controller.snapshot().modelIdPref, modelId)
+	assert.equal(controller.session.modelId, modelId)
+	assert.equal(controller.snapshot().approvals[0].approvalId, 'pending')
+	assert.equal(hosts.length, 1)
+})
+
 test('setModel：老主机拒绝 setModel 时回退重启', { timeout: 30_000 }, async (t) => {
 	const env = fixture(t)
-	const { controller, hosts, specs } = wireRestartable(env, { rejectSetModel: true })
+	const { controller, hosts, specs } = wireRestartable(env, { setModelError: { code: -32601, message: 'method not found' } })
 	t.after(async () => { try { await controller.stop() } catch { /* ignore */ } })
 
 	await controller.start()
