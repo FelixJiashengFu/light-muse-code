@@ -2,6 +2,14 @@
 
 [使用说明书](user-guide.md) · [返回 README](../README.md) · [插件配置](../cordis.patch.yml)
 
+## 0.6.0 的改动
+
+- **本机记录**　桌面和插件都可按项目保存、搜索、置顶、重命名、删除和导出会话，勾选的消息可以追加到草稿。[使用步骤](user-guide.md#保存和引用会话)
+- **切换模型**　只有旧主机明确返回 JSON-RPC 方法不存在（`-32601`）才自动回退到重启。清空模型偏好仍需重启。模型和推理档位获确认后才保存。拒绝更改时保留原偏好。
+- **Windows 启动**　Harness 用独立参数调用 `muse.cmd`，避免重复引号。也可用 `MUSE_BIN` 指定本机可执行文件的绝对路径。打包直接调用系统自带的 tar，避免误用 Git Bash 的 tar。
+- **兼容范围**　`engines.dsh` 为 `>=0.3.0-rc.1 <0.5.0-0`。本版在 Windows 的 0.3.0-rc.1 和 0.4.0-rc.1 实际页面上用模拟 Muse 检查了开关、消息、搜索、导出、引用和关闭。实际 Muse 1.5.5 仅进行了协议握手。
+- **构建**　CSS 统一为 LF，Windows 与 Linux 生成的客户端可直接比较。插件 ZIP 带锁定版本的运行依赖。Windows 和 WSL 2 Ubuntu 的桌面包通过启动检查。macOS arm64 和 x64 为 Linux 交叉构建，分别核对架构、ASAR、临时签名所含代码页和资源哈希，未在 macOS 执行 `codesign --verify` 或应用启动检查。
+
 ## 0.5.0 的改动
 
 - **DSH 版本**　`engines.dsh` 声明支持 `>=0.3.0-rc.4 <0.5.0-0`，已在 0.3.0-rc.4、0.3.0-rc.5 和 0.4.0-alpha.1 中测试。范围外的 DSH 会拒绝加载插件。旧版 DSH 请继续用 v0.4.0。
@@ -68,6 +76,26 @@ DSH Host (lib/index.js)
   用户开启「无沙箱模式」时，spawn 追加 `--disable-sandbox`（见下节）。
 - **工作区**：默认跟随打开 Muse 的 DSH 会话目录。面板「工作区」可以保存一个本机绝对路径，保存后所有 DSH 会话共用该目录，直到选择「恢复跟随 DSH」。切换活会话的目录会新建 Muse 会话。插件在回合运行中或有待审批、待回答时拒绝切换。
 - **状态文件**：`~/.dsh/muse-code.json`，记录 `enabled`、`disableSandbox`、最近的 `workspace`，以及用户手动指定的 `workspacePinned`（跟随时省略）。
+
+## 本机记录
+
+`lib/history.js` 在宿主侧处理会话记录，`lib/conversation.js` 是保存与导出的共同消息筛选规则。状态目录中的 `muse-code-history/<项目路径摘要>/<会话编号摘要>.json` 保存 v1 格式的记录。文件名使用 SHA-256 摘要，正文为明文。宿主只接受当前工作区的请求，不从客户端接收存储目录或会话正文。记录不会写入项目仓库，也不会进入聊天工具、全量快照或事件流。
+
+每个项目最多 50 条，单条序列化后不超过 512 KiB。保存使用独立临时文件和重命名。同一宿主按顺序处理存取、改名、置顶及删除。读取损坏文件时保留原件并在列表中提示。超限时拒绝写入。记录只包含公开的用户消息和 Muse 回复，未完成的流式正文除外。到达 400 项窗口边界时标记 `limited`。新窗口第一条消息与旧记录首条不同且窗口已满时，保留原记录。
+
+`POST /history` 的每个请求都需要 `workspace`，必须与当前项目匹配。插件要求 Harness 确认来访者为本人。桌面端只通过进程内桥调用。
+
+| action | 额外参数 | 用途 |
+| --- | --- | --- |
+| `list` | `query?` | 在标题和正文中查找，返回摘要、匹配片段、总数和不可读数量 |
+| `read` | `id` | 读取一份已保存记录 |
+| `save` | `sessionId` | 从当前空闲会话取得消息并保存 |
+| `auto` | `sessionId, enabled` | 在当前会话的回合结束时自动保存，默认关闭 |
+| `rename` | `id, title` | 标题限 1 至 80 个字符 |
+| `pin` | `id, pinned` | 置顶或取消置顶 |
+| `delete` | `id, confirm: true` | 删除记录并取消相应的待写入操作 |
+
+`history` 事件只报告开关、保存时间或错误，不广播存档正文。自动保存绑定本次会话，关闭或重启后还需重新开启。Markdown 以纯文本代码块保留原消息，桌面导出通过系统选择器新建 .md 文件。引用只修改客户端草稿，仍走原有 `/prompt` 限制和花费检查。
 
 ## 花费上限
 
@@ -211,6 +239,7 @@ muse sandbox windows setup
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
+| POST | `/history` | [本机记录](#本机记录)，只接受本人操作 |
 | GET | `/state` | 当前快照 `{ ok, loading, busy, snapshot }` |
 | GET | `/events` | SSE 推送（见下） |
 | POST | `/enable` | `{ enabled, sessionId? }` 开关 |
@@ -231,7 +260,7 @@ muse sandbox windows setup
 
 SSE 事件（`data: {"type": ...}`）：
 
-`snapshot` · `enabled` · `status` · `load` · `usage` · `budget` · `turn` · `item` · `delta` · `approval` · `approval-resolved` · `question` · `question-settled` · `prompt-ack` · `open-panel`
+`snapshot` · `history` · `enabled` · `status` · `load` · `usage` · `budget` · `turn` · `item` · `delta` · `approval` · `approval-resolved` · `question` · `question-settled` · `prompt-ack` · `open-panel`
 
 （`load` 是会话加载态 `session/statusChanged` 的转发；`item`/`delta` 是流式正文。未知事件类型会被面板忽略。）
 
@@ -254,8 +283,7 @@ SSE 事件（`data: {"type": ...}`）：
 3. **部分 Windows 环境下 serve 沙箱不可用**：Muse 的 shell 工具会失败，除非用户开启无沙箱模式（等于放弃逐条审批）。
 4. **无沙箱模式没有审批**：`--disable-sandbox` 下 Muse 不会发出 `approval/requested`，命令直接执行。该模式由用户在面板开启。
 5. **审批/回答只能由用户操作**：面板是唯一入口；聊天工具只能读取 `muse_status` 里的待办列表。
-6. **transcript 只是本进程的内存投影**：SSE 重连或刷新页面会收到当前快照，但不会重放更早的历史；
-   插件也不做 Muse 会话列表/分页浏览。
+6. **实时对话与存档分开**　重连可获取本次会话快照。已保存的消息可在[本机记录](#本机记录)中回顾和引用。不会自动读取 CLI 日志或在新会话中重放原始事件。
 7. **关闭标签**只收起面板，`muse serve` 仍在运行。关闭 Muse 请使用主输入框的开关。
 8. **花费上限只管本插件**：插件只约束自己启动的 `muse serve`；用户在终端手动运行的 `muse`、其它工具启动的 Muse、
    以及 Muse 账户在别处产生的费用都不受影响。花费是按 Muse 模型目录价格估算的（服务端 `cost.usd` 也参与取最大值），
@@ -285,6 +313,7 @@ npm run build                     # 仅构建侧栏
 rustup target add wasm32-unknown-unknown
 npm run build:core                # 仅构建 Rust 核心
 npm run build:all                 # 同时构建两者
+npm run package:plugin            # Windows 使用系统 tar，macOS 和 Linux 需要 zip
 ```
 
 更新客户端后刷新 Harness。更新 Wasm 或 Node 代码后需要重新加载插件。
@@ -315,6 +344,7 @@ cargo clippy --manifest-path core/Cargo.toml --locked --all-targets -- -D warnin
 
 | 测试 | 覆盖内容 |
 | --- | --- |
+| `test/history.test.mjs`、`test/record-format.test.mjs`、`test/desktop-export.test.mjs` | 会话隔离、窗口与容量、自动保存、搜索、引用和导出 |
 | `test/desktop-host.test.mjs` | 桌面启动、工作区隔离、请求约束、CLI 重检、模拟 MSP 子进程、预算锁定和退出清理 |
 | `test/core.test.mjs` | Wasm 导入、内存扩容、Unicode 与实例隔离 |
 | `test/budget.test.mjs`、`test/enforcement.test.mjs` | 计价、跨重启去重、配置、账本故障、超限停机和会话切换 |
@@ -333,7 +363,7 @@ cargo clippy --manifest-path core/Cargo.toml --locked --all-targets -- -D warnin
 
 ## 依赖
 
-- DeepSeek Harness 0.3.0-rc.4 至 0.4.x（仅插件版）。
+- DeepSeek Harness 0.3.0-rc.1 至 0.4.x（仅插件版）。
 - 运行时：`@deepseek-ai/schemastery`（`Config` schema，安装插件时自动装）。
 - 仅构建客户端时：`esbuild` + Tailwind CSS v4 + `@ui-sdk/core` / `@ui-sdk/react`（Liquid Glass 组件的精确 beta `0.1.0-beta.13`，打进 `lib/client.js`）。
 - 本机已安装 Muse Code CLI（`muse --version` 可用）且已登录。

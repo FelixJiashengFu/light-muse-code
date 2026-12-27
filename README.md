@@ -6,13 +6,13 @@
 
 <p align="center">
   <strong>在独立桌面应用或 DeepSeek Harness 侧栏中使用 Muse Code CLI</strong><br>
-  打开本地项目，发送任务，审阅命令，随时查看花费。
+  打开本地项目，审阅命令，管理花费，按项目保存和查找对话。
 </p>
 
 <p align="center">
-  <a href="#下载">下载 v0.5.0</a> ·
+  <a href="#下载">下载 v0.6.0</a> ·
   <a href="docs/user-guide.md">中文使用说明书</a> ·
-  <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/Muse-Code-v0.4.0-guide-zh.html">离线说明书</a> ·
+  <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-guide-zh.html">离线说明书</a> ·
   <a href="docs/reference.md">技术参考</a> ·
   <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/latest">最新发布</a>
 </p>
@@ -26,18 +26,20 @@
 
 独立桌面版自带 Electron 运行环境和 Rust/Wasm 核心，**无需安装 DeepSeek Harness、Node.js 或 Rust**。依然需要在本机安装并登录 [Muse Code CLI](https://muse.meta.ai/)。这是一个社区开发的客户端。
 
+**v0.6.0 新功能**　点 **记录** 保存会话，按标题和正文搜索，勾选旧消息带回草稿，或导出 Markdown。默认不额外保存对话。只想回顾时，无需启动 Muse。[查看图文步骤](docs/user-guide.md#保存和引用会话)
+
 ## 下载
 
 | 平台 | 安装包 | 如何打开 |
 | --- | --- | --- |
-| **macOS · Apple 芯片** | [下载 v0.5.0 arm64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-arm64.zip) | M 系列 Mac，解压后将 `Muse Code.app` 拖入「应用程序」 |
-| **macOS · Intel** | [下载 v0.5.0 x64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-x64.zip) | Intel Mac，解压后打开 `Muse Code.app` |
-| **Windows · x64** | [下载 v0.5.0 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
-| **Linux · x64** | [下载 v0.5.0 tar.gz](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Linux-x64.tar.gz) | 解压后在图形桌面进入应用目录，运行 `./muse-code` |
-| **DeepSeek Harness** | [下载 v0.5.0 插件 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/dsh-muse-code-v0.5.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
+| **macOS · Apple 芯片** | [下载 v0.6.0 arm64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-macOS-arm64.zip) | M 系列 Mac，解压后将 `Muse Code.app` 拖入「应用程序」 |
+| **macOS · Intel** | [下载 v0.6.0 x64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-macOS-x64.zip) | Intel Mac，解压后打开 `Muse Code.app` |
+| **Windows · x64** | [下载 v0.6.0 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
+| **Linux · x64** | [下载 v0.6.0 tar.gz](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-Linux-x64.tar.gz) | 解压后在图形桌面进入应用目录，运行 `./muse-code` |
+| **DeepSeek Harness** | [下载 v0.6.0 插件 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/dsh-muse-code-v0.6.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
 
 > [!IMPORTANT]
-> macOS 包使用 ad-hoc 签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。请从[本项目发布页](https://github.com/FelixJiashengFu/dsh-muse-code/releases)下载，并核对对应版本的 SHA-256 校验值（[v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/SHA256SUMS.txt) · [v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/SHA256SUMS.txt)）。系统可能会拦截首次启动。
+> macOS 包使用 ad-hoc 签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。请从[本项目发布页](https://github.com/FelixJiashengFu/dsh-muse-code/releases)下载，并核对对应版本的 SHA-256 校验值（[v0.6.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/SHA256SUMS.txt)）。系统可能会拦截首次启动。
 
 ## 启动桌面版
 
@@ -51,24 +53,33 @@
 | --- | --- |
 | <img src="docs/images/desktop-project.png" alt="启动前确认项目目录" width="510"> | <img src="docs/images/desktop-budget.png" alt="桌面版的花费管理窗口" width="510"> |
 
+### 会话记录
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/records-dark.png">
+  <img src="docs/images/records-light.png" alt="按项目回顾对话，选中一条 Muse 回复后可以导出或引用到草稿" width="960">
+</picture>
+
+桌面版和插件版分别保存记录。只收录你和 Muse 的消息正文，工具输出、推理、审批卡和设置不会进入存档。记录以明文保存在本机，分享前请检查内容。**引用不会自动发送，也不会恢复旧会话的工具状态。**
+
 ### 日常操作
 
 - **起草任务**　新会话可从「了解项目结构」「审查当前改动」「补充单元测试」开始。快捷任务只填入草稿。按 Enter 发送，Shift + Enter 换行。
 - **跟进工作**　运行中点 **补充** 可插入新要求。点 **停止** 打断本轮。可以展开工具输出，复制整条回复或单段代码。
 - **处理待办**　检查审批卡里的命令和目标，选择允许或拒绝。收到多项提问时，逐项回答后一起提交。[审批模式说明](docs/user-guide.md#审批与提问)
-- **切换项目**　等当前回合结束并处理待办，再点 **切换项目**。新会话不会继续原来的对话，请先保存重要内容。
+- **切换项目**　等当前回合结束并处理待办，再点 **切换项目**。切换会新建会话，请先在 **记录** 中保存需要的消息。
 - **切换模型**　点输入区的模型名，查看单次预留和可用选项。右上角 **设置** 还可调整推理档位和登录凭据。按 Esc 返回会话并保留草稿。
 
 ## 在 Harness 中使用
 
 > [!NOTE]
-> v0.5.0 插件支持 DeepSeek Harness **0.3.0-rc.4 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
+> v0.6.0 插件支持 DeepSeek Harness **0.3.0-rc.1 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
 
 安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 后，解压上方的插件 ZIP。打开 **插件 → 添加插件**，填入包含 `package.json` 和 `cordis.patch.yml` 的目录绝对路径。安装后点 **立即启用**。
 
 <img src="docs/images/muse-toggle.png" alt="聊天输入框左侧的 Muse 开关" width="510">
 
-点击主聊天输入框左侧的 **Muse** 打开侧栏。关闭标签只收起面板，要结束会话请关闭 **Muse** 开关。默认跟随打开方的项目目录，也可以固定到另一工作区。[查看安装与工作区图解](docs/user-guide.md#插件版入门)
+点击主聊天输入框左侧的 **Muse** 打开侧栏。开关关闭且有上次项目时，点旁边的时钟按钮可以直接浏览已保存的记录。关闭标签只收起面板，要结束会话请关闭 **Muse** 开关。默认跟随打开方的项目目录，也可以固定到另一工作区。[查看安装与工作区图解](docs/user-guide.md#插件版入门)
 
 | 聊天工具 | 用途 |
 | --- | --- |
@@ -90,9 +101,19 @@
 
 ## 验证与开发
 
+**v0.6.0**　在 Windows 的 DeepSeek Harness 0.3.0-rc.1 和 0.4.0-rc.1 中验证了插件加载、对话、保存、搜索、导出和引用。桌面版使用独立测试目录验证了重开记录、切换项目、置顶、改名和删除。交互测试使用模拟 Muse。本机真实 Muse CLI 1.5.5 已完成 MSP 握手，未发送付费任务。
+
+Windows x64 在本机通过启动检查，Linux x64 在 WSL 2 的 Ubuntu 中通过启动检查。两种 macOS 包由 Linux 交叉构建，只完成文件、架构和临时签名内容检查，未在 Mac 上运行或通过 Apple 公证。[详细说明](docs/reference.md#060-的改动)
+
+<details>
+<summary>早期版本的验证记录</summary>
+
+
 **v0.5.0**　在真实的 DeepSeek Harness 0.3.0-rc.4、0.3.0-rc.5 和 0.4.0-alpha.1 中检查了安装、开关、面板对话、聊天工具、推理档位和花费记录。测试使用模拟的 Muse 和模型服务，协议字段对照 Muse Code SDK 1.5.5 的类型定义。另在 Mac 上用脚本调用本版代码，接入真实的 Muse Code 1.5.5 和 `muse-spark-1.3` 完成了一条文字消息，后台提醒的花费已计入上限。真实 Muse 下的桌面窗口、Harness 内使用、审批、工具调用和其他模型尚未测试。macOS（arm64、x64）、Windows 和 Linux 桌面包通过了启动检查，其中 macOS x64 包在 Apple 芯片 Mac 上经 Rosetta 2 运行，未在 Intel Mac 上试过。[改动说明](docs/reference.md#050-的改动)
 
 v0.4.0 已在 [四个平台的构建任务](https://github.com/FelixJiashengFu/dsh-muse-code/actions/runs/48936459821) 中完成自动测试、打包与启动检查。Apple Silicon Mac 另用 Muse CLI 1.4.28 和 `muse-ember-1.1` 完成了真实问答。首页截图在实际应用中使用演示数据拍摄。
+
+</details>
 
 <details>
 <summary>从源码构建桌面版或插件</summary>
@@ -103,6 +124,7 @@ v0.4.0 已在 [四个平台的构建任务](https://github.com/FelixJiashengFu/d
 npm ci
 npm run build
 npm test
+npm run package:plugin
 ```
 
 在目标系统上构建桌面版。安装包会写入 `dist/`。
