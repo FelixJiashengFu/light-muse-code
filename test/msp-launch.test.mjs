@@ -2,7 +2,7 @@
  * Platform tests for `resolveMuseLaunch` (`lib/msp.js`).
  *
  * The Windows layout (versioned binary / `muse.cmd` wrapper / cmd.exe) must
- * stay byte-identical to the original behaviour; off Windows the launcher
+ * preserve literal paths through the Harness spawn API. Off Windows the launcher
  * probes `MUSE_BIN`, `$MUSE_INSTALL_DIR/muse`, `~/.local/bin/muse` and the
  * Homebrew prefixes, then falls back to a bare `muse` on PATH. The old code
  * returned a `C:\Windows\...\cmd.exe` argv on macOS/Linux, which could never
@@ -11,6 +11,7 @@
  * guaranteed-missing paths are asserted).
  */
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -34,6 +35,30 @@ test('win32 找到版本化二进制时直启（原有快速路径不变）', (t
 	assert.equal(launch.version, '9.9.9')
 	assert.ok(launch.argv[0].endsWith('muse-bin-9.9.9.exe'))
 	assert.equal(launch.argv[1], 'serve')
+})
+
+test('Windows Harness 启动包装器保留空格、中文路径与服务参数', t => {
+	const dir = mkdtempSync(join(tmpdir(), 'Muse 安装目录 '))
+	t.after(() => rmSync(dir, { recursive: true, force: true }))
+	const wrapper = join(dir, 'muse.cmd')
+	writeFileSync(wrapper, '@echo off\r\necho OK %*\r\n')
+	const launch = resolveMuseLaunch({ MUSE_INSTALL_DIR: dir }, 'win32')
+	assert.equal(launch.kind, 'wrapper')
+	assert.deepEqual(launch.argv.slice(-2), [wrapper, 'serve'])
+	if (process.platform === 'win32') {
+		const [file, ...args] = launch.argv
+		const result = spawnSync(file, [...args, '--provider', 'meta', '--trust-workspace'], { encoding: 'utf8', windowsHide: true })
+		assert.equal(result.status, 0, result.stderr)
+		assert.equal(result.stdout.trim(), 'OK serve --provider meta --trust-workspace')
+	}
+})
+
+test('Windows Harness 优先使用环境变量指定的本机绝对 exe 路径', t => {
+	const dir = mkdtempSync(join(tmpdir(), 'muse-bin-'))
+	t.after(() => rmSync(dir, { recursive: true, force: true }))
+	const binary = join(dir, 'Muse Code.exe')
+	writeFileSync(binary, '')
+	assert.deepEqual(resolveMuseLaunch({ MUSE_BIN: binary }, 'win32').argv, [binary, 'serve'])
 })
 
 test('darwin：MUSE_BIN 指向真实文件时优先使用', (t) => {

@@ -205,7 +205,13 @@ test('桌面项目记录跨重启可读，切换目录隔离，自动保存仅�
 	assert.equal(entries[0].count, 2)
 	assert.equal(entries[0].title, '保留测试文本')
 	assert.equal(JSON.stringify(events.filter(event => event.type === 'history')).includes('保留测试文本'), false)
+	let whileStopping
+	const remove = host.subscribe(event => {
+		if (event.type === 'status' && event.status === 'off') whileStopping = history('list')
+	})
 	assert.equal((await host.request(route('enable'), { enabled: false })).ok, true)
+	remove()
+	assert.equal((await whileStopping).ok, true, '会话结束时仍能浏览磁盘记录')
 	assert.equal((await history('list')).auto, false)
 	await host.dispose()
 	const fresh = f.start(f.workspace)
