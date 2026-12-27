@@ -1,15 +1,15 @@
 {
   "name": "dsh-muse-code",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Muse Code inside DeepSeek Harness: a composer switch that opens a live Muse Code panel in the right sidebar, with the same session readable and controllable from chat tools. Rust/Wasm session and budget core with a responsive React panel.",
   "type": "module",
   "main": "lib/index.js",
   "engines": {
-    "dsh": ">=0.3.0-rc.4 <0.5.0-0"
+    "dsh": ">=0.3.0-rc.1 <0.5.0-0"
   },
   "scripts": {
     "build": "node scripts/build-client.mjs",
-    "test": "node --test test/core.test.mjs test/desktop-host.test.mjs test/history.test.mjs test/budget.test.mjs test/enforcement.test.mjs test/msp-launch.test.mjs test/session.test.mjs test/plugin-host.test.mjs && node test/panel-render.test.mjs && node test/verify-client.mjs",
+    "test": "node --test test/*.test.mjs && node test/verify-client.mjs",
     "build:core": "node scripts/build-core.mjs",
     "build:all": "npm run build:core && npm run build",
     "test:core": "cargo test --locked --manifest-path core/Cargo.toml",
