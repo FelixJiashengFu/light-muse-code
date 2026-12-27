@@ -223,6 +223,7 @@ export function loadClientBundle(clientPath) {
 
 	const sandbox = {
 		console,
+		TextEncoder,
 		setTimeout,
 		clearTimeout,
 		setInterval,
@@ -263,6 +264,7 @@ export function loadClientBundle(clientPath) {
 		},
 		fetch: async (url, init) => {
 			fetchCalls.push({ url, init, body: init && init.body ? JSON.parse(init.body) : undefined })
+			if (mini.internals.respond) return mini.internals.respond(fetchCalls.at(-1))
 			return { ok: true, status: 200, json: async () => ({ ok: true }) }
 		},
 		document: {

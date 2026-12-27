@@ -638,6 +638,73 @@ await check('api-key-block', async () => {
 	assert.deepEqual(call.body, { action: 'set', apiKey: 'META-KEY-TEST-1234' })
 })
 
+await check('open-saved-project-while-off-without-starting-muse', async () => {
+	seed({ enabled: false, session: null, status: 'off', workspacePref: 'K:\\Redshift' })
+	const before = calls.length
+	const toggle = mount(Toggle, { sessionId: 'dsh-1' })
+	const history = findAll(toggle.tree, el => el.type === 'button' && el.props['aria-label'] === '查看 Muse 会话记录')[0]
+	await press(toggle, history)
+	const panel = mount(Panel, {})
+	panel.rerender()
+	assert.ok(inputByLabel(panel, '搜索会话标题和正文'))
+	assert.equal(store.get().enabled, false)
+	assert.ok(calls.slice(before).every(call => call.body?.action === 'list'))
+	assert.equal(buttonByText(panel, '保存会话'), undefined)
+})
+
+await check('project-history-search-read-quote-without-sending', async () => {
+	seed()
+	const entry = {
+		id: 'record-1', title: '已保存的方案', count: 2, savedAt: 1798000000000, model: 'muse-spark',
+		messages: [{ kind: 'userMessage', text: '历史提问' }, { kind: 'agentMessage', text: '历史回复' }]
+	}
+	const before = calls.length
+	internals.respond = ({ body }) => ({ ok: true, json: async () => body?.action === 'list'
+		? { ok: true, entries: [entry], total: 1, limit: 50 } : { ok: true, entry } })
+	try {
+		const handle = mount(Panel, { sessionId: 'dsh-project' })
+		type(handle, inputByLabel(handle, '给 Muse 的任务'), '未发送的草稿')
+		await press(handle, buttonByText(handle, '记录'))
+		assert.ok(inputByLabel(handle, '搜索会话标题和正文'))
+		const row = findAll(handle.tree, el => el.type === 'button' && el.props['data-record'] === entry.id)[0]
+		await press(handle, row)
+		assert.ok(textOf(handle.tree).includes('历史回复'))
+		const select = inputByLabel(handle, '选择第 2 条消息')
+		select.props.onChange({ target: { checked: true } })
+		handle.rerender()
+		await press(handle, buttonByText(handle, '引用到草稿 (1)'))
+		const draft = inputByLabel(handle, '给 Muse 的任务').props.value
+		assert.match(draft, /^未发送的草稿[\s\S]*历史回复/)
+		assert.doesNotMatch(draft, /历史提问/)
+		assert.deepEqual(calls.slice(before).map(call => call.body.action), ['list', 'read'])
+		assert.ok(calls.slice(before).every(call => call.url.endsWith('/history') && call.body.workspace === 'K:\\Redshift'))
+	} finally { internals.respond = undefined }
+})
+
+await check('ending-the-session-closes-the-record-reader', async () => {
+	seed({ workspacePref: 'K:\\Redshift' })
+	const handle = mount(Panel, {})
+	await press(handle, buttonByText(handle, '记录'))
+	assert.ok(inputByLabel(handle, '搜索会话标题和正文'))
+	store.apply({ type: 'status', status: 'off' })
+	handle.rerender()
+	assert.equal(inputByLabel(handle, '搜索会话标题和正文'), undefined)
+})
+
+await check('project-switch-isolates-drafts-and-late-history-events', async () => {
+	seed()
+	const handle = mount(Panel, {})
+	type(handle, inputByLabel(handle, '给 Muse 的任务'), '仅限原项目')
+	store.apply({ type: 'history', sessionId: 'session-1', auto: true })
+	assert.equal(store.get().historyAuto, true)
+	store.apply({ type: 'snapshot', snapshot: { session: { sessionId: 'session-2', workspaceRoot: 'D:\\Other' }, historyAuto: false } })
+	store.apply({ type: 'history', sessionId: 'session-1', auto: true, error: '过期的记录' })
+	handle.rerender()
+	assert.equal(store.get().historyAuto, false)
+	assert.equal(inputByLabel(handle, '给 Muse 的任务').props.value, '')
+	assert.ok(!textOf(handle.tree).includes('过期的记录'))
+})
+
 // ── 10. nothing leaked (the store must have opened its EventSource) ─────────
 await check('no-stray-eventsource', () => {
 	assert.ok(eventSources.length >= 1, 'a stream was opened by subscribe')

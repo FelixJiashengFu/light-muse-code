@@ -51,7 +51,8 @@ const opts = { cwd: dirname(app), stdio: 'inherit' }
 if (platform === 'darwin') {
 	execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', basename(app), output], opts)
 } else if (platform === 'win32') {
-	execFileSync('tar.exe', ['-c', '--format=zip', '-f', output, basename(app)], opts)
+	const tar = join(process.env.SystemRoot || 'C:/Windows', 'System32', 'tar.exe')
+	execFileSync(tar, ['-c', '--format=zip', '-f', output, basename(app)], opts)
 } else {
 	execFileSync('tar', ['-czf', output, basename(app)], opts)
 }

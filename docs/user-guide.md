@@ -1,26 +1,28 @@
 # Muse Code 使用说明书
 
-**v0.5.0**　[项目首页](../README.md) · [下载本版](https://github.com/FelixJiashengFu/dsh-muse-code/releases/tag/v0.5.0) · [技术参考](reference.md)
+**v0.6.0**　[项目首页](../README.md) · [下载本版](https://github.com/FelixJiashengFu/dsh-muse-code/releases/tag/v0.6.0) · [技术参考](reference.md)
 
 想从桌面直接打开项目，选 **独立桌面版**。想在 DeepSeek Harness 的主聊天里指挥 Muse，选 **Harness 插件版**。两种版本都由本机的 Muse Code CLI 执行任务。桌面版无需安装 Harness、Node.js 或 Rust。
 
-[选择下载包](#选择下载包) · [登录 Muse](#登录-muse) · [桌面版入门](#桌面版入门) · [插件版入门](#插件版入门) · [第一次发送任务](#第一次发送任务) · [模型与推理](#模型与推理) · [审批与提问](#审批与提问) · [管理花费](#管理花费) · [排查问题](#排查问题)
+[选择下载包](#选择下载包) · [登录 Muse](#登录-muse) · [桌面版入门](#桌面版入门) · [插件版入门](#插件版入门) · [第一次发送任务](#第一次发送任务) · [保存和引用会话](#保存和引用会话) · [模型与推理](#模型与推理) · [审批与提问](#审批与提问) · [管理花费](#管理花费) · [排查问题](#排查问题)
 
 ## 选择下载包
 
 | 你的环境 | 下载 | 打开方式 |
 | --- | --- | --- |
-| Mac，Apple 芯片（M 系列） | [macOS arm64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-arm64.zip) | 解压，把 `Muse Code.app` 拖到「应用程序」后打开 |
-| Mac，Intel 处理器 | [macOS x64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-macOS-x64.zip) | 同上。可在苹果菜单 → 关于本机确认芯片 |
-| Windows，Intel 或 AMD 64 位 | [Windows x64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Windows-x64.zip) | 全部解压，在解压后的文件夹内双击 `Muse Code.exe`，保留同目录的文件 |
-| Linux，x86-64 图形桌面 | [Linux x64 v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/Muse-Code-v0.5.0-Linux-x64.tar.gz) | 解压，进入 `Muse Code-linux-x64` 目录，运行 `./muse-code` |
-| 已有 DeepSeek Harness | [插件 ZIP v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/dsh-muse-code-v0.5.0.zip) | 需要 Harness 0.3.0-rc.4 至 0.4.x。解压后按[插件版入门](#插件版入门)添加本地目录 |
+| Mac，Apple 芯片（M 系列） | [macOS arm64 v0.6.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-macOS-arm64.zip) | 解压，把 `Muse Code.app` 拖到「应用程序」后打开 |
+| Mac，Intel 处理器 | [macOS x64 v0.6.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-macOS-x64.zip) | 同上。可在苹果菜单 → 关于本机确认芯片 |
+| Windows，Intel 或 AMD 64 位 | [Windows x64 v0.6.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-Windows-x64.zip) | 全部解压，在解压后的文件夹内双击 `Muse Code.exe`，保留同目录的文件 |
+| Linux，x86-64 图形桌面 | [Linux x64 v0.6.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-Linux-x64.tar.gz) | 解压，进入 `Muse Code-linux-x64` 目录，运行 `./muse-code` |
+| 已有 DeepSeek Harness | [插件 ZIP v0.6.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/dsh-muse-code-v0.6.0.zip) | 需要 Harness 0.3.0-rc.1 至 0.4.x。解压后按[插件版入门](#插件版入门)添加本地目录 |
 
-**首次打开前**，请确认下载来自本仓库。macOS 包使用本地临时签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。系统可能显示安全提示。可将文件的 SHA-256 与对应版本的 SHA256SUMS.txt（[v0.5.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.5.0/SHA256SUMS.txt) · [v0.4.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/SHA256SUMS.txt)） 中同名文件的值逐字核对。若不一致，请停止运行并重新下载。无需关闭系统安全保护。
+**首次打开前**，请确认下载来自本仓库。macOS 包使用本地临时签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。系统可能显示安全提示。可将文件的 SHA-256 与对应版本的 SHA256SUMS.txt（[v0.6.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/SHA256SUMS.txt)） 中同名文件的值逐字核对。若不一致，请停止运行并重新下载。无需关闭系统安全保护。
 
 GitHub 自动生成的 **Source code** 供开发者构建使用。旧版 HTML 预览只模拟界面，不能连接真实模型。
 
-本文的 Ember 算术测试使用真实 Muse 会话。其余截图用于演示界面，项目路径、审批请求和花费数字仅供参考。
+本版 Windows 和 Linux 包已通过启动检查，Linux 使用 WSL 2 的 Ubuntu。两种 Mac 包为交叉构建，已检查文件和临时签名内容，未在 Mac 实机运行。
+
+下文的 Ember 算术截图来自早期版本的真实 Muse 会话。其余截图用于演示界面，项目路径、审批请求和花费数字仅供参考。
 
 ## 登录 Muse
 
@@ -106,6 +108,27 @@ GitHub 自动生成的 **Source code** 供开发者构建使用。旧版 HTML �
 | 中断任务 | 点 **停止**，等待状态更新。会话保留，已经写入文件的改动不会自动撤销。 |
 | 结束会话 | 桌面版点左侧 **结束会话**。插件版关闭主输入框的 **Muse** 开关。只关闭右侧标签会保留插件会话。 |
 
+## 保存和引用会话
+
+**下次还要继续这个项目时，先点右上角的「记录」。** 面板内也可按 Ctrl + F（Mac 为 ⌘ + F）打开记录页。确认顶部的项目名，再选择保存方式。
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 只保存一次 | 等当前回合结束，点 **保存会话**。再次保存会更新同一条记录，并保留标题和置顶状态。 |
+| 连续保存 | 勾选 **本次会话每轮结束后自动保存**。从下一次回合结束开始更新。已结束的回合如需立即保存，请点 **保存会话**。新会话需要重新勾选。 |
+| 查找一条回复 | 搜索标题或正文，选中记录查看匹配位置。可用图钉置顶、铅笔改名。窄窗口点列表图标返回列表。 |
+| 带着旧消息继续 | 在当前项目开启 Muse 会话，等状态变成 **空闲**，进入记录页勾选需要的消息，点 **引用到草稿**。原草稿会保留，摘录按对话顺序追加。检查后再发送。 |
+| 导出到文件 | 在记录中选一条会话，或点 **当前会话** 预览未存档的对话，再点 **导出 Markdown**。导出包含整份预览。勾选只影响引用。 |
+| 清理记录 | 点垃圾桶并确认。删除的是这一份本机记录，已导出的文件和 Muse CLI 自己的日志不受影响。删除当前会话的记录会同时关闭自动保存。 |
+
+<img src="images/records-light.png" alt="在会话记录中选择旧消息，勾选后可将引用追加到原草稿" width="920">
+
+**退出后还能看。** 桌面版重新打开原项目，点 **记录**。插件版关闭 Muse 后，点主输入框 Muse 旁的时钟按钮，打开上次项目的记录。浏览、搜索和导出无需启动模型。按 Esc 先退出编辑或详情，再清除搜索词，最后返回会话。
+
+**保留范围。** 两端独立保存，每个项目最多 50 条，每条最多 512 KiB。保留最近 400 个会话条目中的完整用户消息和 Muse 回复，工具等其他条目也占用这个窗口。原记录中的开头已移出窗口时，先导出当前对话。容量满后请手动整理，程序不会自动删除旧记录。引用后的发送请求最多 64 KiB，超出时请减少勾选的消息。
+
+**隐私。** 保存功能默认关闭。记录在本机以明文存储，不会把工具输出、推理、审批卡、设置或账本作为独立字段加入存档。正文中提到的代码、密钥和路径仍会保留，请在保存或分享前检查。引用到草稿后，只有主动发送才会把摘录交给模型。它无法恢复原来的命令执行状态、审批和模型上下文。
+
 ## 模型与推理
 
 点击右上角 **设置 → 模型**，或在会话底部点模型名。等待当前任务结束后再切换。选中后会出现勾号，点 **完成** 或按 **Esc** 返回，当前草稿保留。
@@ -114,7 +137,7 @@ GitHub 自动生成的 **Source code** 供开发者构建使用。旧版 HTML �
 - **比较预留**　模型旁的金额表示一次调用需要留出的额度。标有「估算」时，插件或桌面版使用目录中的保守价格。选择预留较高的模型可能触发额度锁定。
 - **调整推理档位**　在 **设置 → 推理档位** 中选择。面板提供从 **无** 到 **拉满** 的八档选项（0.5.0 起可选 **默认**，由 Muse 决定），具体支持范围取决于模型。修改影响后续回合。遇到不支持的档位时，可改用较低档位重试。
 
-旧版 CLI 在切换模型时可能需要重启会话。重要回复请先复制保存。
+如果 Muse 拒绝某个模型名或推理档位，当前对话和原偏好会保留。恢复默认模型，或旧版 CLI 缺少在线切换接口时，会重启会话。请先保存重要回复。
 
 ## 审批与提问
 
@@ -166,7 +189,7 @@ GitHub 自动生成的 **Source code** 供开发者构建使用。旧版 HTML �
 | 模型目录缺失 | 检查本机 CLI 是否已完成初始化，确认 `~/.local/share/muse/model-catalog/` 下存在可读的价格目录。恢复后重开桌面会话或重载插件。 |
 | 项目按钮不可用 | 等当前回合结束，处理审批和提问。若移动了文件夹，重新选择可访问的项目根目录。 |
 | 插件里找不到 Muse 开关 | 核对插件是否已启用，所选目录下应有 `lib/client.js` 和 `lib/muse_core.wasm`。按 Harness 提示重启并刷新页面。 |
-| 重开后找不到旧对话 | 应用保留设置与账本。新会话不会自动恢复上次对话，当前会话最多保留最近 400 条记录。 |
+| 重开后找不到旧对话 | 请回到原项目和原客户端，打开[会话记录](#保存和引用会话)。未主动保存的旧对话不会自动归档。 |
 | 出现沙箱警告 | 点 **检测沙箱** 查看输出。该检查针对 Windows，其他平台请结合面板的运行时提示判断。 |
 
 ### 在哪里找到账本
@@ -178,6 +201,8 @@ GitHub 自动生成的 **Source code** 供开发者构建使用。旧版 HTML �
 | macOS | `~/Library/Application Support/Muse Code/state/muse-code-spend.json` |
 | Windows | `%APPDATA%\Muse Code\state\muse-code-spend.json` |
 | Linux | `~/.config/Muse Code/state/muse-code-spend.json`，设置过 `XDG_CONFIG_HOME` 时以该目录为准 |
+
+记录保存在上述账本旁的 `muse-code-history/` 目录，按项目路径分开。若移动或改名项目，原项目的记录仍按原路径保存。
 
 ### 更新与反馈
 

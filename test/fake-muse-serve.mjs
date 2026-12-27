@@ -89,6 +89,12 @@ function runTurn(frame) {
 	// Notifications follow the ack, like a real host.
 	setImmediate(() => {
 		notify('turn/started', { sessionId: SESSION_ID, turnId: TURN_ID })
+		const text = frame.params?.input?.[0]?.text ?? ''
+		for (const [kind, value] of [['userMessage', text], ['agentMessage', '收到：' + text]]) {
+			notify('item/completed', { sessionId: SESSION_ID, item: {
+				kind, itemId: kind + '-' + frame.id, status: 'completed', text: value
+			} })
+		}
 		notify('session/tokenUsage', {
 			sessionId: SESSION_ID,
 			modelId: MODEL_ID,
@@ -149,6 +155,10 @@ function handle(frame) {
 			return
 		case 'session/setModel': {
 			const wanted = frame.params?.model?.modelId
+			if (wanted === 'unavailable-test-model') {
+				send({ jsonrpc: '2.0', id: frame.id, error: { code: -32602, message: 'Model unavailable' } })
+				return
+			}
 			if (typeof wanted === 'string' && wanted !== '') {
 				reply(frame.id, { commandId: frame.params?.commandId, status: 'accepted' })
 				notify('session/modelChanged', { sessionId: SESSION_ID, modelId: wanted, providerId: null, source: 'user' })
@@ -158,6 +168,10 @@ function handle(frame) {
 			return
 		}
 		case 'session/setReasoningEffort':
+			if (frame.params?.reasoningEffort === 'ultra') {
+				send({ jsonrpc: '2.0', id: frame.id, error: { code: -32602, message: 'Unsupported effort' } })
+				return
+			}
 			reply(frame.id, { commandId: frame.params?.commandId, status: 'accepted' })
 			notify('session/reasoningEffortChanged', { sessionId: SESSION_ID, reasoningEffort: frame.params?.reasoningEffort, source: 'user' })
 			return

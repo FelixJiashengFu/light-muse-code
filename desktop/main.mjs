@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { promisify } from 'node:util'
 import { createDesktopHost, resolveDesktopLaunch } from './host.mjs'
+import { exportConversation } from './export.mjs'
 
 const smoke = process.argv.includes('--smoke-test')
 const scratch = smoke ? mkdtempSync(join(tmpdir(), 'muse-smoke-')) : undefined
@@ -73,6 +74,7 @@ function registerIPC() {
 	})
 	handle('info', async () => ({ version: app.getVersion(), platform: process.platform, cliVersion: await cliVersion() }))
 	handle('website', () => shell.openExternal(website))
+	handle('export', text => exportConversation(text, options => dialog.showSaveDialog(window, options)))
 	handle('folder', async () => {
 		const result = await dialog.showOpenDialog(window, {
 			title: '选择可信任的项目文件夹', buttonLabel: '选择此项目',

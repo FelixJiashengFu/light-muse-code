@@ -126,9 +126,22 @@ export const store: any = {
 		const current = this.snapshot
 		if (event.type === 'snapshot') {
 			const next = { ...current, ...event.snapshot }
+			if (current.session?.sessionId !== next.session?.sessionId) {
+				next.historyError = null
+				next.historySaved = null
+			}
 			const wasEnabled = current.enabled
 			this.set(next)
 			if (next.enabled && !wasEnabled && this.opening === false) this.openPanel()
+			return
+		}
+		if (event.type === 'history') {
+			if (!current.session || event.sessionId !== current.session.sessionId) return
+			this.patch({
+				historyAuto: event.auto ?? current.historyAuto,
+				historySaved: event.saved ?? current.historySaved,
+				historyError: event.error ?? null
+			})
 			return
 		}
 		if (event.type === 'open-panel') {
@@ -150,6 +163,9 @@ export const store: any = {
 					status: 'off',
 					enabled: false,
 					session: null,
+					historyAuto: false,
+					historyError: null,
+					historySaved: null,
 					items: [],
 					usage: null,
 					lastTurn: null,

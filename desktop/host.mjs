@@ -15,7 +15,7 @@ const paths = names => new Set(names.map(name => BASE + name))
 const GET = paths(['state', 'auth', 'budget'])
 const POST = paths([
 	'workspace', 'enable', 'prompt', 'interrupt', 'approval', 'answer',
-	'mode', 'model', 'effort', 'auth', 'options', 'budget', 'sandbox-check'
+	'mode', 'model', 'effort', 'auth', 'options', 'budget', 'sandbox-check', 'history'
 ])
 const failure = error => ({ ok: false, error: String(error?.message ?? error) })
 

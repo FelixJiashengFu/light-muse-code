@@ -5,6 +5,8 @@ import { ApprovalCard, QuestionCard, SandboxNotice } from './notices'
 import { BudgetBar } from './budget'
 import { APPROVAL_MODES, SettingsStrip } from './settings'
 import { Item, Welcome } from './transcript'
+import { Records } from './records'
+import { fitsPrompt } from './record-format'
 
 const statuses: Record<string, string> = {
 	idle: '空闲', starting: '启动中', running: '运行中', error: '出错', off: '已关闭'
@@ -34,6 +36,7 @@ function Composer({ snapshot, sessionId, onOpen, onSent, input, draft, setDraft,
 
 	async function send() {
 		if (busy.current || disabled || !draft.trim()) return
+		if (!fitsPrompt(draft, sessionId)) return setError('任务超过 64 KiB，请删减后再发送。')
 		busy.current = true
 		setSending(true)
 		setError('')
@@ -123,7 +126,15 @@ function StartSession({ sessionId, snapshot }: any) {
 export function Panel(props: any) {
 	const desktop = props.desktop
 	const snapshot = useSnapshot()
-	const [draft, setDraft] = useState('')
+	const workspace = snapshot.workspacePref ?? snapshot.session?.workspaceRoot ?? snapshot.workspacePinned ?? ''
+	const [pendingDraft, updateDraft] = useState({ workspace, text: '' })
+	const draft = pendingDraft.workspace === workspace ? pendingDraft.text : ''
+	function setDraft(value: string | ((current: string) => string)) {
+		updateDraft(current => {
+			if (typeof value === 'string') return { workspace, text: value }
+			return current.workspace === workspace ? { workspace, text: value(current.text) } : current
+		})
+	}
 	const [settings, setSettings] = useState('')
 	const [away, setAway] = useState(false)
 	const scroller = useRef<HTMLDivElement>(null)
@@ -131,17 +142,25 @@ export function Panel(props: any) {
 	const back = useRef<HTMLButtonElement>(null)
 	const chat = useRef<HTMLDivElement>(null)
 	const previous = useRef('')
+	const previousSession = useRef(snapshot.session?.sessionId)
 	const useTabInfo = props.useTabInfo ?? (() => undefined)
 	const info = useTabInfo()
 	const locked = snapshot.budget?.locked === true
 	const pending = snapshot.approvals.length + snapshot.questions.length
 	const running = snapshot.status === 'running'
 	const items = snapshot.items.filter((item: any) => !HIDDEN_KINDS.has(item.kind))
+	const records = settings === 'records'
 	const status = locked ? '已锁定' : snapshot.disconnected ? '重连中' : statuses[snapshot.status] ?? '已关闭'
 
 	useEffect(() => { store.tabId = info?.tab?.id }, [info?.tab?.id])
 	useEffect(() => {
-		if (settings) back.current?.focus()
+		if (previousSession.current !== snapshot.session?.sessionId && records) setSettings('')
+		previousSession.current = snapshot.session?.sessionId
+	}, [snapshot.session?.sessionId, records])
+	useEffect(() => {
+		if (settings && !records) back.current?.focus()
+		else if (records) return
+		else if (previous.current === 'quote') input.current?.focus()
 		else if (previous.current) {
 			// A workspace change restarts Muse and remounts the composer.
 			// Locate the new trigger rather than focusing a detached node.
@@ -157,6 +176,12 @@ export function Panel(props: any) {
 		previous.current = section
 		setSettings(section)
 	}
+	useEffect(() => {
+		if (snapshot.requestRecords && !desktop) {
+			store.patch({ requestRecords: false })
+			open('records')
+		}
+	}, [snapshot.requestRecords])
 	const latest = () => {
 		if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
 		setAway(false)
@@ -174,17 +199,27 @@ export function Panel(props: any) {
 		return () => observer.disconnect()
 	}, [away, settings, items.length, snapshot.enabled])
 	const choose = (task: string) => {
-		setDraft(current => current.trim() ? current + '\n' + task : task)
+		setDraft(draft.trim() ? draft + '\n' + task : task)
 		input.current?.focus()
 	}
 
 	return <div className="mc-root" onKeyDown={event => {
+		if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && !settings && !pending && !event.nativeEvent.isComposing) {
+			event.preventDefault()
+			open('records')
+		}
 		if (event.key === 'Escape' && settings && !event.nativeEvent.isComposing) {
 			event.stopPropagation()
 			setSettings('')
 		}
 	}}>
-		{settings && <div className="mc-settings">
+		{records && <Records key={workspace} snapshot={snapshot} workspace={workspace} draft={draft} sessionId={props.sessionId}
+			exportFile={desktop?.exportFile} close={() => setSettings('')} applyDraft={text => {
+				setDraft(text)
+				previous.current = 'quote'
+				setSettings('')
+			}} />}
+		{settings && !records && <div className="mc-settings">
 			<div className="mc-head">
 				<button className="mc-btn mc-back" type="button" ref={back} aria-label="返回会话" onClick={() => setSettings('')}><Icon name="back" size={19} /></button>
 				<strong>会话设置</strong>
@@ -197,10 +232,17 @@ export function Panel(props: any) {
 				{desktop ? <strong className="desktop-title">项目会话</strong> : <><Mark /><strong>Muse Code</strong></>}
 				<span role="status" className="mc-status" data-status={locked || snapshot.disconnected ? 'error' : snapshot.status}>{status}</span>
 				{pending > 0 && <span className="dsw-mc-badge">{pending}</span>}
-				<button type="button" className="mc-btn mc-settings-btn" data-shortcut="all" aria-label="会话设置" title="会话设置" onClick={() => open('all')}>
-					<Icon name="settings" size={18} /><span>设置</span>
-				</button>
+				<div className="mc-head-tools">
+					<button type="button" className="mc-btn mc-record-button" data-shortcut="records" aria-label="会话记录"
+						data-auto={!!snapshot.historyAuto} title={snapshot.historyAuto ? '会话记录 · 本次自动保存已开启' : '会话记录 (Ctrl / ⌘ + F)'} onClick={() => open('records')}>
+						<Icon name="history" size={18} /><span>记录</span>
+					</button>
+					<button type="button" className="mc-btn mc-settings-btn" data-shortcut="all" aria-label="会话设置" title="会话设置" onClick={() => open('all')}>
+						<Icon name="settings" size={18} /><span>设置</span>
+					</button>
+				</div>
 			</div>
+			{snapshot.historyError && <div role="alert" className="mc-error mc-record-error">{snapshot.historyError}</div>}
 			{!desktop && <BudgetBar budget={snapshot.budget} />}
 			{snapshot.enabled ? <>
 				<SandboxNotice />
