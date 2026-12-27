@@ -6,8 +6,10 @@ import { ApprovalCard, QuestionCard, SandboxNotice } from './notices'
 import { BudgetBar } from './budget'
 import { SettingsStrip } from './settings'
 import { Panel } from './panel'
+import { Icon } from './icons'
 import utilitiesCss from './glass-utilities.css'
 import CSS from './panel.css'
+import recordsCss from './records.css'
 
 const SEAT = 'conversation.input.left'
 const ENTRY_ID = 'dsh-muse-code-toggle'
@@ -96,6 +98,14 @@ function Toggle(props: any) {
 			>
 				Muse{pending > 0 ? <span className="dsw-mc-badge">{String(pending)}</span> : null}
 			</GlassButton>
+			{!on && snapshot.workspacePref && <button type="button" className="dsw-mc-records"
+				title="查看上次项目的会话记录，无需启动 Muse" aria-label="查看 Muse 会话记录"
+				disabled={busy} onClick={() => {
+					store.patch({ requestRecords: true })
+					openPanel()
+				}}>
+				<Icon name="history" size={16} />
+			</button>}
 		</span>
 	)
 }
@@ -134,7 +144,7 @@ function installStyles() {
 	if (document.getElementById(STYLE_ID) !== null) return () => {}
 	const style = document.createElement('style')
 	style.id = STYLE_ID
-	style.textContent = utilitiesCss + '\n' + CSS
+	style.textContent = [utilitiesCss, CSS, recordsCss].join('\n')
 	document.head.appendChild(style)
 	return () => { style.remove() }
 }

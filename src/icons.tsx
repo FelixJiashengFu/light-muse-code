@@ -1,6 +1,14 @@
 import { useId } from 'react'
 
 const paths = {
+	history: 'M3 4v5h5M3.5 9A9 9 0 1 1 3 15m9-8v5l3.5 2',
+	list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
+	pin: 'm15 3 6 6-3 1-4 5 1 3-9-9 3 1 5-4 1-3ZM10 14l-7 7',
+	edit: 'M14 5l5 5m-2-8 5 5-13 13-6 1 1-6L17 2Z',
+	trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7',
+	download: 'M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4',
+	save: 'M5 3h11l4 4v14H4V3h1ZM8 3v6h8V3M8 21v-8h8v8',
+	conversation: 'M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1ZM8 9h8m-8 4h5',
 	settings: 'M3 7h5m4 0h9M3 17h10m4 0h4M12 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm5 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
 	folder: 'M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18',
 	model: 'm12 2 9 5v10l-9 5-9-5V7Zm0 10 9-5m-9 5L3 7m9 5v10M7.5 4.5l9 5',

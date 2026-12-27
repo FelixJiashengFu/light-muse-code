@@ -22,7 +22,7 @@ export function Welcome({ onChoose }: { onChoose: (task: string) => void }) {
 	</div>
 }
 
-function Copy({ text, label }: { text: string, label: string }) {
+export function Copy({ text, label }: { text: string, label: string }) {
 	const [status, setStatus] = useState('')
 	const timeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 	useEffect(() => () => clearTimeout(timeout.current), [])

@@ -6,6 +6,7 @@ import { Icon, Mark, Wave } from '../src/icons'
 import { BASE, connectDesktop, post, store, usd, useSnapshot, type DesktopTransport } from '../src/store'
 import utilities from '../src/glass-utilities.css'
 import panelStyles from '../src/panel.css'
+import recordsStyles from '../src/records.css'
 import desktopStyles from './desktop.css'
 
 type AppInfo = { version: string, cliVersion: string | null, platform: string }
@@ -13,6 +14,7 @@ interface DesktopBridge extends DesktopTransport {
 	pickFolder(): Promise<string | null>
 	info(): Promise<AppInfo>
 	openMuseSite(): Promise<void>
+	exportFile(markdown: string): Promise<boolean>
 }
 declare global { interface Window { museDesktop: DesktopBridge } }
 const bridge = window.museDesktop
@@ -207,7 +209,7 @@ function DesktopApp() {
 		</aside>
 		<main>
 			{error && <div className="desk-alert" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="关闭提示"><Icon name="close" /></button></div>}
-			<Panel key={workspace} desktop={{ workspace, canChoose, chooseFolder, startPage }} />
+			<Panel key={workspace} desktop={{ workspace, canChoose, chooseFolder, startPage, exportFile: bridge.exportFile }} />
 		</main>
 		{dialog?.kind === 'budget' && <Modal title="花费管理" close={close}>
 			<BudgetBar budget={snapshot.budget} desktop />
@@ -231,7 +233,7 @@ function DesktopApp() {
 }
 
 const style = document.createElement('style')
-style.textContent = [utilities, panelStyles, desktopStyles].join('\n')
+style.textContent = [utilities, panelStyles, recordsStyles, desktopStyles].join('\n')
 document.head.appendChild(style)
 const container = document.getElementById('root')!
 if (bridge) {
