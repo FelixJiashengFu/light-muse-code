@@ -23,8 +23,8 @@ function Composer({ snapshot, sessionId, onOpen, onSent, input, draft, setDraft,
 	const busy = useRef(false)
 	const running = snapshot.status === 'running'
 	const locked = snapshot.budget?.locked
-	const disabled = locked || snapshot.disconnected || snapshot.status === 'starting'
-	const model = snapshot.session?.modelId ?? snapshot.modelIdPref ?? '默认模型'
+	const disabled = locked || snapshot.disconnected || snapshot.status === 'starting' || snapshot.resumingNative
+	const model = snapshot.session?.providerId === 'echo' ? 'Echo · 离线' : snapshot.session?.modelId ?? snapshot.modelIdPref ?? '默认模型'
 	const mode = APPROVAL_MODES.find(option => option.value === snapshot.session?.approvalMode)
 	const workspace = snapshot.session?.workspaceRoot ?? snapshot.workspacePref ?? ''
 	const folder = workspace.split(/[\\/]/).filter(Boolean).pop() ?? '跟随 DSH'
@@ -149,12 +149,15 @@ export function Panel(props: any) {
 	const pending = snapshot.approvals.length + snapshot.questions.length
 	const running = snapshot.status === 'running'
 	const items = snapshot.items.filter((item: any) => !HIDDEN_KINDS.has(item.kind))
-	const records = settings === 'records'
+	const records = settings === 'records' || settings === 'native'
 	const status = locked ? '已锁定' : snapshot.disconnected ? '重连中' : statuses[snapshot.status] ?? '已关闭'
 
 	useEffect(() => { store.tabId = info?.tab?.id }, [info?.tab?.id])
 	useEffect(() => {
-		if (previousSession.current !== snapshot.session?.sessionId && records) setSettings('')
+		if (previousSession.current !== snapshot.session?.sessionId) {
+			setAway(false)
+			if (records) setSettings('')
+		}
 		previousSession.current = snapshot.session?.sessionId
 	}, [snapshot.session?.sessionId, records])
 	useEffect(() => {
@@ -177,11 +180,16 @@ export function Panel(props: any) {
 		setSettings(section)
 	}
 	useEffect(() => {
+		if (snapshot.requestNative) {
+			store.patch({ requestNative: false })
+			open('native')
+			return
+		}
 		if (snapshot.requestRecords && !desktop) {
 			store.patch({ requestRecords: false })
 			open('records')
 		}
-	}, [snapshot.requestRecords])
+	}, [snapshot.requestRecords, snapshot.requestNative])
 	const latest = () => {
 		if (scroller.current) scroller.current.scrollTop = scroller.current.scrollHeight
 		setAway(false)
@@ -214,6 +222,7 @@ export function Panel(props: any) {
 		}
 	}}>
 		{records && <Records key={workspace} snapshot={snapshot} workspace={workspace} draft={draft} sessionId={props.sessionId}
+			startNative={settings === 'native'} desktop={!!desktop}
 			exportFile={desktop?.exportFile} close={() => setSettings('')} applyDraft={text => {
 				setDraft(text)
 				previous.current = 'quote'
@@ -245,6 +254,10 @@ export function Panel(props: any) {
 			{snapshot.historyError && <div role="alert" className="mc-error mc-record-error">{snapshot.historyError}</div>}
 			{!desktop && <BudgetBar budget={snapshot.budget} />}
 			{snapshot.enabled ? <>
+				{snapshot.session?.resumed && <div className="mc-resumed" role="status" title={snapshot.session.sessionId}>
+					<Icon name="resume" size={15} /><strong>已恢复</strong><span>{snapshot.session.title || snapshot.session.sessionId}</span>
+					{snapshot.session.historyLimited && <small>仅显示部分历史</small>}
+				</div>}
 				<SandboxNotice />
 				{pending > 0 && <div className="mc-attention">
 					{snapshot.approvals.map((approval: any) => <ApprovalCard key={approval.approvalId} approval={approval} />)}

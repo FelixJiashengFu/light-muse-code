@@ -211,3 +211,16 @@ test('损坏记录的标题和格式不能产生无效日期，也不影响读�
 	await writeFile(path, JSON.stringify({ ...row, savedAt: Number.MAX_SAFE_INTEGER }))
 	assert.equal((await ask('list')).unreadable, 1)
 })
+
+test('原生恢复只得到历史片段时，手动和自动保存均不能丢失已有副本的开头', async t => {
+	const { ask, live, history, events } = await fixture(t)
+	const { entry } = await ask('save')
+	live.session = { ...live.session, resumed: true, historyLimited: true }
+	live.items = [{ kind: 'userMessage', text: '压缩后仅有这条消息' }]
+	await assert.rejects(ask('save'), /较早/)
+	await ask('auto', { enabled: true })
+	history.onTurn(live)
+	await history.flush()
+	assert.ok(events.some(e => e.error?.includes('较早')))
+	assert.equal((await ask('read', { id: entry.id })).entry.count, 2)
+})

@@ -27,10 +27,53 @@ struct SessionCost {
 }
 
 impl SessionCost {
+    fn own(&self) -> f64 {
+        self.server_usd.max(self.local_usd).max(self.turn_usd)
+    }
+
     fn total(&self) -> f64 {
         // Each source estimates the same spend, so summing would count it twice.
-        let own = self.server_usd.max(self.local_usd).max(self.turn_usd);
-        round_usd((own + self.agent_usd).min(f64::MAX))
+        round_usd((self.own() + self.agent_usd).min(f64::MAX))
+    }
+}
+
+// A CLI session may also have run in a terminal or in the other client.
+// Preserve this ledger's old charge, then count only growth after attachment.
+// The authoritative snapshot supplies a fresh baseline at every resume.
+struct ResumeBase {
+    session: String,
+    paid: f64,
+    counters: Value,
+    latest: Value,
+}
+
+impl ResumeBase {
+    fn growth(&mut self, next: &Value) -> Value {
+        let mut delta = Value::default();
+        for key in [
+            "promptTokens",
+            "outputTokens",
+            "cacheReadTokens",
+            "cacheWriteTokens",
+        ] {
+            if let Some(n) = amount(&next[key]) {
+                self.latest[key] = n.max(amount(&self.latest[key]).unwrap_or(0.)).into();
+                if let Some(base) = amount(&self.counters[key]) {
+                    delta[key] = (n - base).max(0.).into();
+                }
+            }
+        }
+        if let Some(total) = amount(&next["cost"]["usd"]) {
+            self.latest["cost"]["usd"] = total
+                .max(amount(&self.latest["cost"]["usd"]).unwrap_or(0.))
+                .into();
+            if let Some(base) = amount(&self.counters["cost"]["usd"]) {
+                delta["cost"]["usd"] = (total - base).max(0.).into();
+            } else if amount(&self.counters["promptTokens"]) == Some(0.) {
+                delta["cost"]["usd"] = total.into();
+            }
+        }
+        delta
     }
 }
 
@@ -57,10 +100,11 @@ pub(super) struct Ledger {
     // successful pairs across restarts, without concatenating ambiguous IDs.
     #[serde(default, skip_serializing_if = "VecDeque::is_empty")]
     turn_ids: VecDeque<(String, String)>,
-    // The cost already counted for each child. Items repeat with growing
-    // totals. A session never outlives the process, so this is not saved.
+    // Child high-water marks are re-seeded from the native snapshot.
     #[serde(skip)]
     agents: HashMap<(String, String), f64>,
+    #[serde(skip)]
+    resume: Option<ResumeBase>,
 }
 
 impl Default for Ledger {
@@ -80,6 +124,7 @@ impl Default for Ledger {
             sessions: BTreeMap::new(),
             turn_ids: VecDeque::new(),
             agents: HashMap::new(),
+            resume: None,
         }
     }
 }
@@ -175,33 +220,63 @@ impl Ledger {
     }
 
     pub fn reset(&mut self, now: u64) {
+        let resume = self.resume.take().map(|base| ResumeBase {
+            counters: base.latest.clone(),
+            paid: 0.,
+            ..base
+        });
         *self = Self {
             cap_usd: self.cap_usd,
             cap_source: std::mem::take(&mut self.cap_source),
             last_model_id: self.last_model_id.take(),
+            agents: if resume.is_some() {
+                std::mem::take(&mut self.agents)
+            } else {
+                HashMap::new()
+            },
+            resume,
             updated_at: now,
             ..Self::default()
         };
     }
 
-    /// Count one child item. Returns false when nothing new was spent.
-    pub fn record_agent(&mut self, catalog: &Catalog, data: &Value, now: u64) -> bool {
-        let session = id(&data["sessionId"]).unwrap_or_else(|| "unknown".into());
-        let model = nonempty(&data["modelId"]);
-        let item = &data["item"];
+    pub fn begin_resume(&mut self, catalog: &Catalog, data: &Value) {
+        let Some(session) = id(&data["sessionId"]) else {
+            return;
+        };
+        let paid = self.sessions.get(&session).map_or(0., SessionCost::own);
+        let counters = data["cumulative"].clone();
+        self.resume = Some(ResumeBase {
+            session: session.clone(),
+            paid,
+            latest: counters.clone(),
+            counters,
+        });
+        for child in data["agents"].as_array().into_iter().flatten() {
+            self.agent_delta(catalog, &session, nonempty(&data["modelId"]), child);
+        }
+    }
+
+    fn agent_delta(
+        &mut self,
+        catalog: &Catalog,
+        session: &str,
+        parent_model: Option<&str>,
+        item: &Value,
+    ) -> f64 {
         let Some(item_id) = id(&item["itemId"]) else {
-            return false;
+            return 0.;
         };
         let mut added = 0.0;
         let mut count = |key: String, model: Option<&str>, counters: &Value| {
             let price = match model.filter(|m| catalog.has(m)) {
                 Some(own) => catalog.price_for(Some(own)),
-                None => catalog.agent_price(nonempty(&data["modelId"])),
+                None => catalog.agent_price(parent_model),
             };
             let Some(cost) = price.and_then(|p| p.cost(counters)) else {
                 return;
             };
-            let known = self.agents.entry((session.clone(), key)).or_default();
+            let known = self.agents.entry((session.to_owned(), key)).or_default();
             if cost > *known {
                 added += cost - *known;
                 *known = cost;
@@ -229,6 +304,14 @@ impl Ledger {
             // workflow lists its own children.
             count(item_id, None, &item["usage"]);
         }
+        added
+    }
+
+    /// Count one child item. Returns false when nothing new was spent.
+    pub fn record_agent(&mut self, catalog: &Catalog, data: &Value, now: u64) -> bool {
+        let session = id(&data["sessionId"]).unwrap_or_else(|| "unknown".into());
+        let model = nonempty(&data["modelId"]);
+        let added = self.agent_delta(catalog, &session, model, &data["item"]);
         if added <= 0.0 {
             return false;
         }
@@ -248,6 +331,8 @@ impl Ledger {
         let price = catalog.price_for(model);
         let prior = self.sessions.get(&session);
         let mut record = prior.cloned().unwrap_or_default();
+        let resume = self.resume.as_mut().filter(|base| base.session == session);
+        let paid = resume.as_ref().map_or(0., |base| base.paid);
 
         if turn {
             let Some(cost) = price.and_then(|p| p.cost(&data["usage"])) else {
@@ -263,19 +348,21 @@ impl Ledger {
                     self.turn_ids.pop_front();
                 }
             }
-            record.turn_usd = (record.turn_usd + cost).min(f64::MAX);
+            record.turn_usd = (record.turn_usd.max(paid) + cost).min(f64::MAX);
         } else {
-            let cumulative = &data["cumulative"];
+            let growth = resume.map(|base| base.growth(&data["cumulative"]));
+            let cumulative = growth.as_ref().unwrap_or(&data["cumulative"]);
+            record.partial |= growth.is_some() && cumulative["promptTokens"].is_null();
             // Out-of-order telemetry must not rewind the cumulative total.
             if let Some(server) = amount(&cumulative["cost"]["usd"]) {
-                record.server_usd = record.server_usd.max(server);
+                record.server_usd = record.server_usd.max((paid + server).min(f64::MAX));
             }
             if let Some(local) =
                 price.and_then(|p| p.cost(cumulative).or_else(|| p.cost(&data["usage"])))
             {
-                record.local_usd = record.local_usd.max(local);
+                record.local_usd = record.local_usd.max((paid + local).min(f64::MAX));
             }
-            record.partial |= cumulative["cost"]["partial"] == true;
+            record.partial |= data["cumulative"]["cost"]["partial"] == true;
         }
 
         if let Some(model) = model {

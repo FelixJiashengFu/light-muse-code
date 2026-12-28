@@ -1,5 +1,40 @@
 use super::*;
 
+#[test]
+fn native_snapshot_hydrates_the_same_transcript_as_live_updates() {
+    let mut s = Session::default();
+    let items: Vec<_> = (0..405)
+        .map(|i| json!({"kind":"agentMessage","itemId":i,"text":format!("第 {i} 条")}))
+        .collect();
+    s.dispatch(
+        "start",
+        json!({
+            "viewCursor":"resume-head","items":items,"usage":{"usedTokens":140},
+            "lastTurn":{"turnId":"old","terminal":"completed"},"attention":["pendingApproval"]
+        }),
+    )
+    .unwrap();
+    let snapshot = s.dispatch("items", Value::Null).unwrap();
+    assert_eq!(snapshot.as_array().unwrap().len(), 400);
+    assert_eq!(snapshot[0]["itemId"], 5);
+    let view = s.dispatch("view", Value::Null).unwrap();
+    assert_eq!(view["viewCursor"], "resume-head");
+    assert_eq!(view["lastTurn"]["turnId"], "old");
+    assert_eq!(view["usage"]["usedTokens"], 140);
+    assert_eq!(view["attention"][0], "pendingApproval");
+    s.dispatch(
+        "notice",
+        json!({"method":"item/delta","params":{"itemId":404,"delta":"，继续"}}),
+    )
+    .unwrap();
+    assert_eq!(
+        s.dispatch("items", Value::Null).unwrap()[399]["text"],
+        "第 404 条，继续"
+    );
+    s.dispatch("start", json!({})).unwrap();
+    assert_eq!(s.dispatch("items", Value::Null).unwrap(), json!([]));
+}
+
 fn notify(session: &mut Session, method: &str, params: Value) -> Value {
     session
         .dispatch(

@@ -2,6 +2,8 @@ import { useId } from 'react'
 
 const paths = {
 	history: 'M3 4v5h5M3.5 9A9 9 0 1 1 3 15m9-8v5l3.5 2',
+	resume: 'M4 10a8.5 8.5 0 1 1 .9 7M3 4v6h6m2-2 5.5 4-5.5 4Z',
+	refresh: 'M20 5v5h-5M4 19v-5h5M4.2 9a8.2 8.2 0 0 1 15.4-.5M19.8 15a8.2 8.2 0 0 1-15.4.5',
 	list: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
 	pin: 'm15 3 6 6-3 1-4 5 1 3-9-9 3 1 5-4 1-3ZM10 14l-7 7',
 	edit: 'M14 5l5 5m-2-8 5 5-13 13-6 1 1-6L17 2Z',

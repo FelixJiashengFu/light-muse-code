@@ -21,6 +21,49 @@
 	min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;
 }
 .mc-record-project { color: var(--muted); font-size: 12px; }
+.mc-record-tabs, .mc-resumed, .mc-native { display: flex; min-width: 0; }
+.mc-record-tabs {
+	flex: none; align-items: center; gap: 6px; padding: 10px 16px;
+	border-bottom: 1px solid var(--line);
+}
+.mc-record-tabs .mc-btn { color: var(--muted); font-size: 13px; font-weight: 550; white-space: nowrap; }
+.mc-record-tabs .mc-btn[aria-pressed="true"] { color: var(--accent); background: var(--wash); }
+.mc-record-tabs > span { color: var(--muted); margin-left: auto; font-size: 12px; }
+.mc-native { flex-direction: column; min-height: 0; flex: 1; }
+.mc-native-notice { margin: 0; padding: 10px 16px; background: var(--tint); max-height: 25%; overflow: auto; }
+.mc-native .mc-record-caption { padding: 8px 16px 4px; }
+.mc-native .mc-record-caption .mc-btn { margin-right: -8px; }
+.mc-native .mc-record-name small { margin-left: auto; color: var(--accent); white-space: nowrap; }
+.mc-native .mc-more-sessions { color: var(--accent); font-size: 13px; width: 100%; }
+.mc-native .mc-reader-head { align-items: flex-start; }
+.mc-native .mc-reader-heading h2 { max-height: 4.5em; overflow: auto; }
+.mc-native .mc-reader-body { min-height: 84px; }
+.mc-native .mc-hint { padding: 8px 12px; }
+.mc-native .mc-resume-foot { padding-top: 14px; }
+.mc-native .mc-resume-foot .mc-record-controls { margin: 0; gap: 10px; }
+.mc-session-id { font: 11.5px/1.6 var(--mono); color: var(--muted); overflow-wrap: anywhere; user-select: all; }
+.mc-resume-confirm { font-size: 13px; }
+.mc-resume-confirm .mc-record-controls { padding-top: 12px; justify-content: flex-end; }
+.mc-resume-confirm .mc-native-path { font-family: var(--mono); color: var(--ink); max-height: 54px; overflow: auto; }
+.mc-resume-confirm .mc-error { color: var(--danger); }
+.mc-resumed {
+	align-items: center; gap: 6px; padding: 8px var(--pad); flex: none;
+	background: var(--wash); color: var(--accent); font-size: 12px;
+}
+.mc-resumed strong, .mc-resumed small { flex: none; }
+.mc-resumed span { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mc-resumed small { font-size: 11px; color: var(--muted); margin-left: auto; }
+@container muse (max-width: 490px) {
+	.mc-record-tabs { padding: 8px 12px; }
+	.mc-record-tabs > span { display: none; }
+	.mc-record-tabs .mc-btn { flex: 1; }
+	.mc-resume-foot .mc-btn.mc-primary { min-height: 36px; }
+	.mc-native .mc-reader-body article { padding-block: 8px; }
+}
+@container muse (max-width: 300px) {
+	.mc-record-tabs .mc-btn { padding-inline: 5px; font-size: 12px; }
+	.mc-record-tabs .mc-btn svg { display: none; }
+}
 .mc-record-success, .mc-archive > .mc-error, .mc-record-error {
 	flex: none; padding: 8px var(--pad); margin: 0; font-size: 12px; background: var(--tint);
 }

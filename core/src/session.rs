@@ -27,7 +27,7 @@ pub struct Session {
 }
 
 impl Session {
-    pub fn dispatch(&mut self, op: &str, args: Value) -> Result<Value, String> {
+    pub fn dispatch(&mut self, op: &str, mut args: Value) -> Result<Value, String> {
         Ok(match op {
             "limits" => {
                 json!({"maxToolText":MAX_TOOL_TEXT,"efforts":["none","minimal","low","medium","high","xhigh","max","ultra"]})
@@ -41,6 +41,16 @@ impl Session {
                 *self = Self::default();
                 self.view.load_status = Some(args["status"].as_str().unwrap_or("idle").into());
                 self.view.view_cursor = args["viewCursor"].clone();
+                // A resume reply is a projection, not new events. In particular
+                // it must not replay commands, charge old calls or settle cards.
+                if let Some(items) = args.get_mut("items").and_then(Value::as_array_mut) {
+                    for item in items.drain(..) {
+                        self.items.upsert(item);
+                    }
+                }
+                self.view.last_turn = args["lastTurn"].clone();
+                self.view.usage = args["usage"].clone();
+                self.view.attention = args["attention"].as_array().cloned().unwrap_or_default();
                 Value::Null
             }
             "detach" => {

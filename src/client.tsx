@@ -51,7 +51,7 @@ function Toggle(props: any) {
 	}, [])
 
 	const flip = useCallback(() => {
-		if (busy) return Promise.resolve()
+		if (busy || snapshot.resumingNative) return Promise.resolve()
 		if (locked && !on) { openPanel(); return Promise.resolve() }
 		const next = !on
 		setBusy(true)
@@ -70,7 +70,7 @@ function Toggle(props: any) {
 				openPanel()
 			})
 			.finally(() => setBusy(false))
-	}, [busy, on, sessionId, locked])
+	}, [busy, on, sessionId, locked, snapshot.resumingNative])
 
 	const title = busy
 		? '正在启动 Muse Code…'
@@ -88,7 +88,7 @@ function Toggle(props: any) {
 				size="sm"
 				aria-pressed={on}
 				title={title}
-				disabled={busy}
+				disabled={busy || snapshot.resumingNative}
 				icon={busy ? <span className="dsw-mc-spinner" /> : <Glyph />}
 				iconPosition="start"
 				{...(locked
@@ -98,10 +98,10 @@ function Toggle(props: any) {
 			>
 				Muse{pending > 0 ? <span className="dsw-mc-badge">{String(pending)}</span> : null}
 			</GlassButton>
-			{!on && snapshot.workspacePref && <button type="button" className="dsw-mc-records"
-				title="查看上次项目的会话记录，无需启动 Muse" aria-label="查看 Muse 会话记录"
-				disabled={busy} onClick={() => {
-					store.patch({ requestRecords: true })
+			{!on && <button type="button" className="dsw-mc-records"
+				title="查看本机记录或恢复 Muse 会话" aria-label="查看 Muse 会话记录"
+				disabled={busy || snapshot.resumingNative} onClick={() => {
+					store.patch(snapshot.workspacePref ? { requestRecords: true } : { requestNative: true })
 					openPanel()
 				}}>
 				<Icon name="history" size={16} />

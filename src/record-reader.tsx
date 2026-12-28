@@ -37,11 +37,11 @@ async function download(markdown: string) {
 
 type ReaderProps = {
 	entry: RecordDetail, query: string, busy: boolean, canQuote: boolean,
-	onBack: () => void, onQuote: (messages: Message[]) => void, exportFile?: ExportFile,
+	onBack: () => void, onFind: () => void, onQuote: (messages: Message[]) => void, exportFile?: ExportFile,
 	change: (action: string, fields: object) => Promise<boolean>
 }
 
-export function RecordReader({ entry, query, busy, canQuote, change, onBack, onQuote, exportFile }: ReaderProps) {
+export function RecordReader({ entry, query, busy, canQuote, change, onBack, onFind, onQuote, exportFile }: ReaderProps) {
 	const [edit, setEdit] = useState('')
 	const [title, setTitle] = useState(entry.title)
 	const [selected, setSelected] = useState<number[]>([])
@@ -107,7 +107,7 @@ export function RecordReader({ entry, query, busy, canQuote, change, onBack, onQ
 			<button type="button" className="mc-btn mc-stop" disabled={busy} onClick={() => void change('delete', { confirm: true })}>确认删除</button>
 		</div>}
 		<div className="mc-reader-body" ref={scroll} tabIndex={0} aria-label="对话正文">
-			{entry.limited && <p className="mc-hint">已达到会话窗口上限，较早消息可能未包含在内。</p>}
+			{entry.limited && <p className="mc-hint">仅包含部分历史，较早消息可能已压缩或移出会话窗口。</p>}
 			{messages.map((message, i) => <article key={i} data-selected={selected.includes(i)}>
 				<div className="mc-who">
 					{canQuote && <input type="checkbox" aria-label={'选择第 ' + (i + 1) + ' 条消息'} checked={selected.includes(i)}
@@ -125,6 +125,7 @@ export function RecordReader({ entry, query, busy, canQuote, change, onBack, onQ
 			{feedback && <p role="status">{feedback}</p>}
 			<div className="mc-record-controls">
 				<button type="button" className="mc-btn" disabled={saving} onClick={exportRecord}><Icon name="download" />导出 Markdown</button>
+				{!live && <button type="button" className="mc-btn" disabled={busy} onClick={onFind}><Icon name="resume" />查找原会话</button>}
 				{canQuote && <button type="button" className="mc-btn mc-primary" disabled={!selectedMessages.length || busy}
 					onClick={() => onQuote(selectedMessages)}>引用到草稿{selectedMessages.length ? ' (' + selectedMessages.length + ')' : ''}</button>}
 			</div>

@@ -705,6 +705,142 @@ await check('project-switch-isolates-drafts-and-late-history-events', async () =
 	assert.ok(!textOf(handle.tree).includes('过期的记录'))
 })
 
+const nativeId = '01a2b9eb-b4b8-76d1-860e-f66f46941239'
+const nativeRow = {
+	id: nativeId, title: '之前的流程', recordId: 'record-1', modelId: 'muse-spark-1.3',
+	updatedAt: '2026-12-24T08:00:00Z', turnCount: 4, providerId: 'meta'
+}
+const nativeButton = (handle, id) => findAll(handle.tree, el => el.type === 'button' && el.props['data-native'] === id)[0]
+function nativeReply({ body }) {
+	const entry = { ...nativeRow, messages: [{ kind: 'agentMessage', text: '这是原生预览' }] }
+	const response = body.action === 'list' ? { sessions: [nativeRow], workspace: 'K:\\Redshift' }
+		: body.action === 'preview' ? { entry }
+		: { snapshot: { enabled: true, status: 'idle', items: [{ kind: 'agentMessage', text: '恢复后的消息' }],
+			session: { sessionId: nativeId, workspaceRoot: 'K:\\Redshift', modelId: nativeRow.modelId, title: entry.title, resumed: true, turnCount: 4 } } }
+	return { ok: true, json: async () => ({ ok: true, ...response }) }
+}
+
+await check('native-resume-requires-preview-and-confirmation-keeps-draft', async () => {
+	seed({ workspacePref: 'K:\\Redshift' })
+	const start = calls.length
+	internals.respond = event => event.url.endsWith('/sessions') ? nativeReply(event)
+		: { ok: true, json: async () => ({ ok: true, entries: [] }) }
+	try {
+		const handle = mount(Panel, { sessionId: 'dsh-scope' })
+		type(handle, inputByLabel(handle, '给 Muse 的任务'), '先保留草稿')
+		await press(handle, buttonByText(handle, '记录'))
+		assert.equal(calls.slice(start).some(c => c.url.endsWith('/sessions')), false)
+		await press(handle, buttonByText(handle, 'Muse 会话'))
+		await press(handle, nativeButton(handle, nativeId))
+		assert.ok(textOf(handle.tree).includes('这是原生预览'))
+		await press(handle, buttonByText(handle, '恢复此会话'))
+		await press(handle, buttonByText(handle, '取消'))
+		assert.equal(store.get().session.sessionId, 'session-1')
+		assert.equal(calls.slice(start).some(c => c.body.action === 'resume'), false)
+		await press(handle, buttonByText(handle, '恢复此会话'))
+		await press(handle, buttonByText(handle, '确认恢复'))
+		assert.equal(store.get().session.sessionId, nativeId)
+		assert.equal(inputByLabel(handle, '给 Muse 的任务').props.value, '先保留草稿')
+		assert.ok(textOf(handle.tree).includes('已恢复'))
+		const operations = calls.slice(start).filter(c => c.url.endsWith('/sessions'))
+		assert.deepEqual(operations.map(c => c.body.action), ['list', 'preview', 'resume'])
+		assert.equal(operations[2].body.expectedSessionId, 'session-1')
+		assert.equal(operations[2].body.confirm, true)
+		assert.equal(operations[2].body.workspace, 'K:\\Redshift')
+		assert.equal(operations[2].body.id, nativeId)
+		assert.equal(calls.slice(start).some(c => /\/(prompt|enable)$/.test(c.url)), false)
+	} finally { internals.respond = undefined }
+})
+
+await check('late-resume-reply-does-not-close-a-reopened-record-reader', async () => {
+	seed({ workspacePref: 'K:\\Redshift' })
+	let finish
+	internals.respond = event => {
+		if (!event.url.endsWith('/sessions')) return { ok: true, json: async () => ({ ok: true, entries: [] }) }
+		if (event.body.action === 'resume') return new Promise(resolve => { finish = () => resolve(nativeReply(event)) })
+		return nativeReply(event)
+	}
+	try {
+		const handle = mount(Panel, {})
+		await press(handle, buttonByText(handle, '记录'))
+		await press(handle, buttonByText(handle, 'Muse 会话'))
+		await press(handle, nativeButton(handle, nativeId))
+		await press(handle, buttonByText(handle, '恢复此会话'))
+		await press(handle, buttonByText(handle, '确认恢复'))
+		// The event stream can deliver the new session before the retired
+		// process exits and the HTTP response resolves.
+		const { snapshot } = await nativeReply({ body: { action: 'resume' } }).json()
+		store.apply({ type: 'snapshot', snapshot })
+		handle.rerender()
+		assert.equal(buttonByText(handle, '本机副本'), undefined)
+		await press(handle, buttonByText(handle, '记录'))
+		assert.ok(buttonByText(handle, '本机副本'))
+		finish()
+		await flush()
+		handle.rerender()
+		assert.equal(store.get().resumingNative, false)
+		assert.ok(buttonByText(handle, '本机副本'), 'late reply closed the new reader')
+	} finally { internals.respond = undefined }
+})
+
+await check('native-resume-failure-never-starts-a-new-session', async () => {
+	seed({ enabled: false, status: 'off', session: null, workspacePref: 'K:\\Redshift', requestNative: true })
+	const before = calls.length
+	internals.respond = event => event.body.action === 'resume'
+		? { ok: false, status: 409, json: async () => ({ ok: false, error: '被其他窗口占用' }) }
+		: nativeReply(event)
+	try {
+		const handle = mount(Panel, { desktop: { workspace: 'K:\\Redshift' } })
+		handle.rerender()
+		await flush()
+		handle.rerender()
+		await press(handle, nativeButton(handle, nativeId))
+		await press(handle, buttonByText(handle, '恢复此会话'))
+		await press(handle, buttonByText(handle, '确认恢复'))
+		assert.ok(textOf(handle.tree).includes('被其他窗口占用'))
+		assert.equal(store.get().enabled, false)
+		assert.equal(store.get().resumingNative, false)
+		assert.deepEqual(calls.slice(before).map(c => c.body.action), ['list','preview','resume'])
+		assert.equal(calls.at(-1).body.expectedSessionId, null)
+	} finally { internals.respond = undefined }
+})
+
+await check('open-the-original-from-a-v060-copy-by-its-digest-without-sending-text', async () => {
+	seed({ workspacePref: 'K:\\Redshift' })
+	const local = { id: 'record-1', title: '已重命名的本机副本', savedAt: 1798000000000, count: 1,
+		messages: [{ kind: 'agentMessage', text: '不应作为指令发送' }] }
+	internals.respond = event => event.url.endsWith('/sessions') ? nativeReply(event)
+		: { ok: true, json: async () => ({ ok: true, entries: [local], entry: local }) }
+	try {
+		const handle = mount(Panel, {})
+		await press(handle, buttonByText(handle, '记录'))
+		await press(handle, findAll(handle.tree, el => el.type === 'button' && el.props['data-record'] === local.id)[0])
+		await press(handle, buttonByText(handle, '查找原会话'))
+		assert.ok(textOf(handle.tree).includes('这是原生预览'))
+		assert.equal(calls.at(-1).body.action, 'preview')
+		assert.equal(calls.at(-1).body.id, nativeId)
+		assert.equal(store.get().session.sessionId, 'session-1')
+	} finally { internals.respond = undefined }
+})
+
+await check('native-resume-warns-about-shared-access-and-preserved-permissions', async () => {
+	seed({ workspacePref: 'K:\\Redshift', requestNative: true, disableSandbox: true })
+	internals.respond = call => call.body.action === 'preview' ?
+		{ ok: true, json: async () => ({ ok: true, entry: { ...nativeRow, messages: [], approvalMode: 'allowAll', queued: 2 } }) } : nativeReply(call)
+	try {
+		const handle = mount(Panel, {})
+		handle.rerender()
+		await flush()
+		handle.rerender()
+		await press(handle, nativeButton(handle, nativeId))
+		await press(handle, buttonByText(handle, '恢复此会话'))
+		const text = textOf(handle.tree)
+		for (const warning of ['主聊天工具', '2 项排队任务', '全部允许模式', '当前已关闭沙箱']) assert.ok(text.includes(warning), warning)
+		await press(handle, buttonByText(handle, '确认恢复'))
+		assert.equal(calls.at(-1).body.confirmUnsandboxed, true)
+	} finally { internals.respond = undefined }
+})
+
 // ── 10. nothing leaked (the store must have opened its EventSource) ─────────
 await check('no-stray-eventsource', () => {
 	assert.ok(eventSources.length >= 1, 'a stream was opened by subscribe')

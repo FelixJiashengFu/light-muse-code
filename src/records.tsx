@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { BASE, post, store } from './store'
 import { isMessage } from '../lib/conversation.js'
 import { Icon } from './icons'
+import { NativeSessions } from './native-sessions'
 import { conversation, fitsPrompt, quoteMessages, type Message } from './record-format'
 import { dateLabel, Match, RecordReader, type RecordDetail, type Summary, type ExportFile } from './record-reader'
 
 type Results = { entries: Summary[], unreadable: number, total: number, limit: number }
 type Props = {
 	snapshot: any, workspace: string, sessionId?: string, draft: string, exportFile?: ExportFile,
+	startNative: boolean, desktop: boolean,
 	close: () => void, applyDraft: (text: string) => void
 }
 
@@ -26,7 +28,9 @@ function Row({ entry, active, query, open }: { entry: Summary, active: boolean, 
 	</button>
 }
 
-export function Records({ snapshot, workspace, sessionId, draft, close, applyDraft, exportFile }: Props) {
+export function Records({ snapshot, workspace, sessionId, draft, close, applyDraft, exportFile, startNative, desktop }: Props) {
+	const [native, setNative] = useState(startNative)
+	const [original, setOriginal] = useState<string>()
 	const [query, setQuery] = useState('')
 	const [result, setResult] = useState<Results>()
 	const [detail, setDetail] = useState<RecordDetail>()
@@ -49,7 +53,7 @@ export function Records({ snapshot, workspace, sessionId, draft, close, applyDra
 	// No background read on startup. Only the open page fetches summaries,
 	// and only a selected record fetches its complete text.
 	useEffect(() => {
-		if (!workspace) { setLoading(false); return }
+		if (native || !workspace) { setLoading(false); return }
 		let cancelled = false
 		setLoading(true)
 		const run = async () => {
@@ -63,10 +67,10 @@ export function Records({ snapshot, workspace, sessionId, draft, close, applyDra
 		const timer = term ? setTimeout(run, 180) : undefined
 		if (!timer) void run()
 		return () => { cancelled = true; clearTimeout(timer) }
-	}, [workspace, term, revision, snapshot.historySaved])
+	}, [workspace, term, revision, snapshot.historySaved, native])
 	useEffect(() => {
 		if (!detail) search.current?.focus()
-	}, [detail?.id])
+	}, [detail?.id, native])
 
 	function back() {
 		selection.current++
@@ -85,7 +89,7 @@ export function Records({ snapshot, workspace, sessionId, draft, close, applyDra
 			if (!messages.length) return setError('暂无完整消息。')
 			setDetail({
 				id, title: '当前会话', savedAt: Date.now(), pinned: false, messages, count: messages.length,
-				preview: '', limited: snapshot.items.length >= 400, model: snapshot.session.modelId
+				preview: '', limited: snapshot.items.length >= 400 || !!snapshot.session.historyLimited, model: snapshot.session.modelId
 			})
 			return
 		}
@@ -133,6 +137,8 @@ export function Records({ snapshot, workspace, sessionId, draft, close, applyDra
 
 	return <section className="mc-archive" aria-label="项目会话记录" onKeyDown={event => {
 		if (event.nativeEvent.isComposing) return
+		if (snapshot.resumingNative) { event.stopPropagation(); return }
+		if (native) return
 		if (event.key === 'Escape') {
 			event.stopPropagation()
 			if (detail) back()
@@ -146,11 +152,19 @@ export function Records({ snapshot, workspace, sessionId, draft, close, applyDra
 		}
 	}}>
 		<header className="mc-head">
-			<button className="mc-btn mc-back" type="button" aria-label="返回会话" onClick={close}><Icon name="back" size={19} /></button>
+			<button className="mc-btn mc-back" type="button" aria-label="返回会话" onClick={close} disabled={snapshot.resumingNative}><Icon name="back" size={19} /></button>
 			<strong>会话记录</strong>
 			{workspace && <span className="mc-record-project" title={workspace}>{workspace.split(/[\\/]/).filter(Boolean).pop() || workspace}</span>}
-			<button type="button" className="mc-btn mc-settings-btn" onClick={close}>完成</button>
+			<button type="button" className="mc-btn mc-settings-btn" onClick={close} disabled={snapshot.resumingNative}>完成</button>
 		</header>
+		<div className="mc-record-tabs" role="group" aria-label="会话来源">
+			<button type="button" className="mc-btn" aria-pressed={!native} disabled={snapshot.resumingNative}
+				onClick={() => { setNative(false); setOriginal(undefined) }}><Icon name="save" />本机副本</button>
+			<button type="button" className="mc-btn" aria-pressed={native} disabled={busy || (!workspace && desktop) || snapshot.resumingNative}
+				onClick={() => setNative(true)}><Icon name="resume" />Muse 会话</button>
+			<span>{native ? '从 Muse CLI 恢复原上下文' : '查看已保存的消息'}</span>
+		</div>
+		{native ? <NativeSessions snapshot={snapshot} workspace={workspace} sourceSessionId={sessionId} recordId={original} shared={!desktop} close={close} /> : <>
 		{(error || snapshot.historyError) && <div role="alert" className="mc-error">{error || snapshot.historyError}
 			<button type="button" className="mc-btn" onClick={() => { setError(''); store.patch({ historyError: null }); setRevision(v => v + 1) }}>刷新列表</button>
 		</div>}
@@ -187,9 +201,11 @@ export function Records({ snapshot, workspace, sessionId, draft, close, applyDra
 				</div>
 			</div>
 			{detail ? <RecordReader key={detail.id} entry={detail} query={term} onBack={back}
+				onFind={() => { setOriginal(detail.id); setNative(true) }}
 				{...{ busy, canQuote, change, exportFile }} onQuote={quote} />
 				: <div className="mc-record-blank"><Icon name="history" size={28} /><h2>在这里回顾对话</h2>
 					<p>从左侧选择一条记录，查看、导出或引用消息。</p></div>}
 		</div> : <div className="mc-off"><Icon name="folder" size={28} /><p>请先选择项目，再查看这个项目的本机记录。</p></div>}
+		</>}
 	</section>
 }
