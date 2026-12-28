@@ -752,6 +752,37 @@ await check('native-resume-requires-preview-and-confirmation-keeps-draft', async
 	} finally { internals.respond = undefined }
 })
 
+await check('late-resume-reply-does-not-close-a-reopened-record-reader', async () => {
+	seed({ workspacePref: 'K:\\Redshift' })
+	let finish
+	internals.respond = event => {
+		if (!event.url.endsWith('/sessions')) return { ok: true, json: async () => ({ ok: true, entries: [] }) }
+		if (event.body.action === 'resume') return new Promise(resolve => { finish = () => resolve(nativeReply(event)) })
+		return nativeReply(event)
+	}
+	try {
+		const handle = mount(Panel, {})
+		await press(handle, buttonByText(handle, '记录'))
+		await press(handle, buttonByText(handle, 'Muse 会话'))
+		await press(handle, nativeButton(handle, nativeId))
+		await press(handle, buttonByText(handle, '恢复此会话'))
+		await press(handle, buttonByText(handle, '确认恢复'))
+		// The event stream can deliver the new session before the retired
+		// process exits and the HTTP response resolves.
+		const { snapshot } = await nativeReply({ body: { action: 'resume' } }).json()
+		store.apply({ type: 'snapshot', snapshot })
+		handle.rerender()
+		assert.equal(buttonByText(handle, '本机副本'), undefined)
+		await press(handle, buttonByText(handle, '记录'))
+		assert.ok(buttonByText(handle, '本机副本'))
+		finish()
+		await flush()
+		handle.rerender()
+		assert.equal(store.get().resumingNative, false)
+		assert.ok(buttonByText(handle, '本机副本'), 'late reply closed the new reader')
+	} finally { internals.respond = undefined }
+})
+
 await check('native-resume-failure-never-starts-a-new-session', async () => {
 	seed({ enabled: false, status: 'off', session: null, workspacePref: 'K:\\Redshift', requestNative: true })
 	const before = calls.length

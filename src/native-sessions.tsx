@@ -162,9 +162,10 @@ export function NativeSessions({ snapshot, workspace, sourceSessionId, recordId,
 				confirm: true, expectedSessionId, confirmUnsandboxed: snapshot.disableSandbox === true
 			})
 			if (!reply.snapshot?.session?.resumed || reply.snapshot.session.sessionId !== detail.id) throw new Error('未能确认原会话编号，请刷新查看状态。')
-			// The SSE snapshot usually arrives first. Never rewind newer deltas.
+			// Panel closes the reader on the session ID change, via either
+			// transport. A late reply must not close a newly opened reader
+			// or rewind the stream while the previous host was shutting down.
 			if ((store.get().session?.sessionId ?? null) === expectedSessionId) store.patch(reply.snapshot)
-			close()
 		} catch (reason) {
 			confirm(false)
 			setError(describe(reason))
