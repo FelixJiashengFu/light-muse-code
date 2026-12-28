@@ -118,6 +118,96 @@ test('原生目录按当前项目和根会话过滤，支持翻页和 v0.6 摘�
 	assert.equal(f.events.length, 0)
 })
 
+test('CLI 目录省略已加载的会话时，首页仍标出当前会话并同步回合数', async t => {
+	const f = fixture(t)
+	await f.resume()
+	const live = f.children[0]
+	live.emit('turn/started', { turnId: 'next' })
+	live.emit('turn/completed', { turnId: 'next', terminal: 'completed' })
+	live.emit('turn/completed', { turnId: 'next', terminal: 'completed' })
+	f.behavior['session/list'] = () => ({ sessions: [{ ...f.session, sessionId: other }] })
+	const page = await f.ask('list')
+	assert.deepEqual(page.sessions.map(s => s.id), [id, other])
+	assert.equal(page.sessions[0].turnCount, 4)
+	assert.equal(f.controller.snapshot().session.turnCount, 4)
+	const next = await f.ask('list', { cursor: 'page-2' })
+	assert.deepEqual(next.sessions.map(s => s.id), [other])
+	f.behavior['session/list'] = () => ({ sessions: [f.session] })
+	assert.equal((await f.ask('list')).sessions.length, 1)
+})
+
+test('原会话目录不可用、没有价格表或宿主只在内存中运行时停止恢复', async t => {
+	const f = fixture(t)
+	f.behavior.initialize = () => ({ sessionDurability: 'ephemeral' })
+	await assert.rejects(f.resume(), /持久化/)
+	f.behavior.initialize = () => ({ sessionDurability: 'durable' })
+	rmSync(join(f.workspace, 'catalog', 'catalog.json'))
+	f.budget.reloadCatalog()
+	await assert.rejects(f.resume(), /模型价格目录/)
+	assert.equal(f.calls.some(c => c.method === 'session/resume'), false)
+	assert.equal(f.budget.locked, false)
+})
+
+test('Meta 宿主返回 muse 提供方别名时可以恢复，命令行仍传 meta', async t => {
+	const f = fixture(t)
+	f.session.providerId = 'muse'
+	const listed = await f.ask('list')
+	assert.equal(listed.sessions[0]?.providerId, 'muse')
+	await f.ask('preview', { id, providerId: 'muse' })
+	const state = await f.controller.resume({ workspace: f.workspace, id, providerId: 'muse' })
+	assert.equal(state.session.sessionId, id)
+	for (const child of f.children) {
+		const args = child.spec.argv
+		assert.equal(args[args.indexOf('--provider') + 1], 'meta')
+	}
+})
+
+test('快照末尾的回合再次到达时，不重复记账或触发自动保存', async t => {
+	const f = fixture(t)
+	await f.resume()
+	const live = f.children.at(-1)
+	live.emit('turn/completed', { turnId: 'previous-turn', terminal: 'completed', usage: { promptTokens: 2_000_000 } })
+	assert.equal(f.budget.spentUsd, 0)
+	assert.equal(f.events.filter(e => e.type === 'turn').length, 0)
+	live.emit('session/tokenUsage', { cumulative: { promptTokens: 5_100_000, outputTokens: 0, cost: { usd: 27.4 } } })
+	assert.equal(f.budget.spentUsd, 0.4)
+	f.budget.reset()
+	live.emit('session/tokenUsage', { cumulative: { promptTokens: 5_300_000, outputTokens: 0, cost: { usd: 27.5 } } })
+	assert.equal(f.budget.spentUsd, 0.2)
+})
+
+test('读取待办失败和重放期关闭均不销毁当前会话', async t => {
+	const f = fixture(t)
+	await f.controller.start()
+	f.opened.pendingRequests = [{ kind: 'approval', approvalId: 'unknown' }]
+	f.behavior['approval/listPending'] = () => { throw { code: -32000, message: 'pending read failed' } }
+	await assert.rejects(f.resume(), /pending read failed/)
+	assert.equal(f.controller.session.sessionId, other)
+	f.opened.pendingRequests = []
+	f.behavior['session/resume'] = (_, child) => {
+		child.afterReply = () => child.emit('session/closed', {})
+		return f.opened
+	}
+	await assert.rejects(f.resume(), /关闭/)
+	assert.equal(f.controller.session.sessionId, other)
+	assert.equal(f.children[0].closed, false)
+})
+
+test('新连接在恢复期间积压异常多的事件时放弃这次切换，保持原会话可用', async t => {
+	const f = fixture(t)
+	await f.controller.start()
+	f.behavior['session/resume'] = (_, child) => {
+		child.afterReply = () => {
+			for (let i = 0; i < 2050; ++i) child.emit('item/delta', { itemId: 'reply', field: 'text', delta: '.' })
+		}
+		return f.opened
+	}
+	await assert.rejects(f.resume(), /事件过多/)
+	assert.equal(f.controller.session.sessionId, other)
+	assert.equal(f.children[0].closed, false)
+	assert.equal(f.children.at(-1).closed, true)
+})
+
 test('恢复原生快照不重发任务，保留模型、待办、上下文和原 ID，后续消息只发新文本', async t => {
 	const f = fixture(t)
 	f.opened.pendingRequests = [{ kind: 'approval', approvalId: 'a' }, { kind: 'userInput', userInputId: 'q' }]
@@ -257,4 +347,44 @@ test('历史被压缩时显示范围，历史未返回时保留原生连接与�
 	assert.equal(limited.session.sessionId, id)
 	assert.equal(limited.session.historyLimited, true)
 	assert.equal(limited.items.length, 0)
+})
+
+test('快照超过协议预算时只从尾页恢复内容，不重放旧审批、用量或其他会话的消息', async t => {
+	const f = fixture(t)
+	f.opened.history = { mode: 'none', noneReason: 'historyBudget' }
+	const event = (method, params) => ({ method, params: { sessionId: id, ...params } })
+	f.behavior['view/page'] = () => ({ nextCursor: 'older', events: [
+		event('item/completed', { item: f.items[0] }),
+		event('item/started', { item: { kind: 'agentMessage', itemId: 'stream', text: '尾页', revision: 1 } }),
+		event('item/delta', { itemId: 'stream', field: 'text', delta: '回复' }),
+		event('item/completed', { item: { itemId: 'stream', revision: 2, status: 'completed' } }),
+		event('item/completed', { sessionId: other, item: f.items[3] }),
+		event('approval/requested', { approvalId: 'closed' }),
+		event('session/contextUsage', { usedTokens: 54, windowTokens: 120 }),
+		event('session/tokenUsage', { cumulative: { promptTokens: 50_000_000, cost: { usd: 50 } } }),
+		event('turn/completed', { turnId: 'stale', usage: { promptTokens: 50_000_000 } })
+	] })
+	const preview = await f.ask('preview', { id, providerId: 'meta' })
+	assert.deepEqual(preview.entry.messages.map(m => m.text), ['原始提问', '尾页回复'])
+	const snapshot = await f.resume()
+	assert.equal(snapshot.session.historyLimited, true)
+	assert.equal(snapshot.lastTurn.turnId, 'previous-turn')
+	assert.equal(snapshot.usage.usedTokens, 54)
+	assert.deepEqual(snapshot.items.map(item => item.text), ['原始提问', '尾页回复'])
+	assert.equal(snapshot.approvals.length, 0)
+	assert.equal(f.budget.spentUsd, 0)
+	f.children.at(-1).emit('session/tokenUsage', { cumulative: { promptTokens: 50_020_000, cost: { usd: 50.04 } } })
+	assert.equal(f.budget.spentUsd, .04)
+	assert.equal(f.calls.find(c => c.method === 'view/page').params.direction, 'backward')
+	assert.equal(f.calls.filter(c => c.method === 'turn/start').length, 0)
+})
+
+test('恢复时不暴露会话日志路径，旧权限设置和未提交的输入会在预览中提示', async t => {
+	const f = fixture(t)
+	f.opened.history.snapshot.state.approvalMode = { mode: 'allowAll' }
+	f.opened.queuedInputs = [{ text: '未发送的旧文字' }]
+	const { entry } = await f.ask('preview', { id, providerId: 'meta' })
+	assert.equal(entry.approvalMode, 'allowAll')
+	assert.equal(entry.queued, 1)
+	assert.doesNotMatch(JSON.stringify(entry), /未发送的旧文字|internal.jsonl/)
 })
