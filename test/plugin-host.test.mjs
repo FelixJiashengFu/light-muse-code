@@ -104,6 +104,26 @@ test('插件声明了支持的 DSH 版本', () => {
 	assert.match(manifest.engines.dsh, /^>=\d+\.\d+\.\d+\S* <\d+\.\d+\.\d+-0$/)
 })
 
+test('原生会话只允许本人操作，必须核对项目、当前会话编号和明确确认', async t => {
+	const { call, tools, routes } = await mount(t)
+	assert.ok(routes.has(base + '/sessions'))
+	const owner = { principal: { kind: 'owner' } }
+	const send = (body, peer = owner) => call('/sessions', { method: 'POST', body, peer })
+	assert.equal((await call('/sessions', { method: 'POST', body: { action: 'list' } })).status, 403)
+	assert.equal((await send({ action: 'list' }, { principal: { kind: 'viewer' } })).status, 403)
+	assert.equal((await call('/sessions', { peer: owner })).status, 405)
+	await call('/workspace', { method: 'POST', body: { path: tmpdir() }, peer: owner })
+	const body = { workspace: tmpdir(), action: 'resume', id: '01a2b9eb-b4b8-76d1-860e-f66f46941239', providerId: 'meta', expectedSessionId: null }
+	assert.equal((await send(body)).status, 400)
+	assert.equal((await send({ ...body, confirm: 'true' })).status, 400)
+	assert.equal((await send({ ...body, confirm: true, workspace: 'elsewhere' })).status, 400)
+	assert.equal((await send({ ...body, confirm: true, expectedSessionId: 'old' })).status, 400)
+	assert.equal((await send({ ...body, action: 'preview', id: 'wrong' })).status, 400)
+	assert.equal((await send({ ...body, action: 'preview', providerId: 'other' })).status, 400)
+	assert.equal((await send({ ...body, action: 'launch' })).status, 400)
+	assert.equal(tools.has('muse_resume'), false)
+})
+
 test('项目记录仅本人可用，拒绝匿名、未选项目和无会话的保存请求', async t => {
 	const { call, routes } = await mount(t)
 	assert.equal(routes.has(base + '/history'), true)
