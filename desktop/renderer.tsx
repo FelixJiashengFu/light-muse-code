@@ -89,7 +89,7 @@ function DesktopApp() {
 	const locked = snapshot.budget?.locked
 	const pending = snapshot.approvals.length + snapshot.questions.length
 	const inProgress = snapshot.status === 'running' || pending > 0
-	const disabled = !ready || !!busy || snapshot.status === 'starting' || snapshot.disconnected
+	const disabled = !ready || !!busy || snapshot.status === 'starting' || snapshot.disconnected || snapshot.resumingNative
 	const canChoose = !disabled && !inProgress
 	const canStart = !active && !!workspace && !disabled && !!info?.cliVersion && !locked
 	const showBudget = () => setDialog({ kind: 'budget' })
@@ -166,9 +166,10 @@ function DesktopApp() {
 			<p>{workspace ? '请确认你信任这个项目。' : '请选择你信任的本地文件夹。'}启动后，Muse 可读取和修改项目文件，并根据审批设置执行命令。</p>
 			{snapshot.disableSandbox && <p className="mc-error" role="alert">当前已关闭沙箱。启动后，命令将直接执行，不会逐条请求审批。</p>}
 			{workspace
-				? <button className="mc-btn mc-primary" data-desktop="start" onClick={start} disabled={!canStart}>
+				? <div className="desk-row desk-start-options"><button className="mc-btn mc-primary" data-desktop="start" onClick={start} disabled={!canStart}>
 					{busy === 'start' ? '正在启动…' : '启动 Muse'}<Icon name="back" />
-				</button>
+				</button><button className="mc-btn desk-secondary" data-desktop="resume" disabled={disabled}
+					onClick={() => store.patch({ requestNative: true })}><Icon name="resume" size={18} />恢复会话</button></div>
 				: <button className="mc-btn mc-primary" data-desktop="pick" onClick={chooseFolder} disabled={!canChoose}>
 					<Icon name="folder" size={18}/>选择项目文件夹
 				</button>}

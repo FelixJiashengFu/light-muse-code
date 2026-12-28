@@ -129,6 +129,11 @@ svg { flex: none; display: block; }
 .desk-welcome .mc-primary, .desk-welcome .desk-secondary { min-height: 42px; padding: 10px 20px; border-radius: 10px; gap: 9px; }
 .desk-welcome .desk-secondary { border-color: var(--edge); }
 .desk-welcome [data-desktop="start"] svg { transform: rotate(180deg); }
+.desk-start-options { flex-wrap: wrap; justify-content: center; }
+.desktop-shell .mc-record-tabs { padding-inline: 24px; }
+.desktop-shell main .mc-native-preview .mc-who { margin-bottom: 4px; }
+.desktop-shell main .mc-native-preview .mc-bubble { font-size: 14px; }
+.desktop-shell main .mc-resumed { padding-inline: 28px; }
 .desk-folder-name { margin-top: 12px; color: var(--link); max-width: 360px; }
 .desk-login { width: min(100%, 340px); border-radius: 10px; padding: 7px 8px 7px 15px; background: var(--rail); margin-top: 18px; }
 .desk-login code { font: 14px var(--mono); user-select: all; }
