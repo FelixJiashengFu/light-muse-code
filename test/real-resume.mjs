@@ -4,42 +4,23 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { homedir, tmpdir } from 'node:os'
+import { isolatedMuse } from './real-home.mjs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { MspConnection, uuidv7 } from '../lib/msp.js'
-import { resolveDesktopLaunch, createDesktopHost } from '../desktop/host.mjs'
+import { createDesktopHost } from '../desktop/host.mjs'
 
 const route = path => '/plugins/dsh-muse-code/' + path
 
 test('真实 Muse · 退出原进程后恢复原 ID，继续回合，再次重启并读取两轮历史', { timeout: 300_000 }, async t => {
-	const plan = resolveDesktopLaunch()
-	assert.equal(plan?.kind, 'binary', 'Install Muse CLI or point MUSE_BIN to its native executable')
-	const root = mkdtempSync(join(tmpdir(), 'muse-resume-'))
-	const workspace = join(root, 'workspace 中文')
-	const stateDir = join(root, 'state')
-	const catalog = join(root, '.local/share/muse/model-catalog')
-	const original = { ...process.env }
-	const keep = new Set('systemroot windir systemdrive programfiles programfiles(x86) programdata path comspec pathext processor_architecture os userdomain username number_of_processors lang lc_all'.split(' '))
-	for (const key in process.env) if (!keep.has(key.toLowerCase())) delete process.env[key]
-	Object.assign(process.env, {
-		HOME: root, USERPROFILE: root, MUSE_HOME: join(root, '.muse'), MUSE_BIN: plan.argv[0],
-		APPDATA: join(root, 'AppData/Roaming'), LOCALAPPDATA: join(root, 'AppData/Local'),
-		TMPDIR: join(root, 'tmp'), TEMP: join(root, 'tmp'), TMP: join(root, 'tmp')
-	})
+	const { root, plan, workspace, stateDir, catalog, cleanup } = isolatedMuse()
 	let child, host, writer
 	t.after(async () => {
 		await host?.dispose()
 		if (child?.exitCode === null) await writer.stop()
-		for (const key in process.env) if (!(key in original)) delete process.env[key]
-		Object.assign(process.env, original)
-		rmSync(root, { recursive: true, force: true, maxRetries: 4 })
+		cleanup()
 	})
-	assert.equal(homedir(), root)
-	for (const dir of [workspace, catalog, process.env.APPDATA, process.env.LOCALAPPDATA, process.env.MUSE_HOME, process.env.TMP]) {
-		mkdirSync(dir, { recursive: true })
-	}
 	writeFileSync(join(catalog, 'echo.json'), JSON.stringify({ rows: [
 		{ model_id: 'echo', is_default: true, cost: { input: '0', output: '0' } }
 	] }))
