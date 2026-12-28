@@ -238,6 +238,16 @@ impl Budget {
                 self.snapshot()
             }
             "evaluate" => self.evaluate(amount(&args)),
+            "checkReserve" => {
+                let standing = self.reserve;
+                let verdict = self.evaluate(amount(&args));
+                self.reserve = standing;
+                verdict
+            }
+            "beginResume" => {
+                self.ledger.begin_resume(&self.catalog, &args);
+                Value::Null
+            }
             "recordUsage" | "recordTurnUsage" => {
                 let changed = self.ledger.record(
                     &self.catalog,
@@ -301,6 +311,61 @@ impl Budget {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn resumed_totals_count_only_new_spending_and_preserve_the_prior_floor() {
+        let mut budget = Budget::default();
+        let mut run = |op: &str, args| budget.dispatch(op, args).unwrap();
+        run(
+            "reloadCatalog",
+            json!({"rows":[{"model_id":"m","cost":{"input":"1","output":"0"}}]}),
+        );
+        let usage =
+            |tokens, usd| json!({"promptTokens":tokens,"outputTokens":0,"cost":{"usd":usd}});
+        let report =
+            |n, c| json!({"report":{"sessionId":"s","modelId":"m","cumulative":usage(n,c)}});
+        let agent = |n| json!({"kind":"subagent","itemId":"agent","usage":{"inputTokens":n}});
+        run("recordUsage", report(1_000_000, 2.0));
+        let before = run("payload", Value::Null);
+        run(
+            "beginResume",
+            json!({"sessionId":"s","modelId":"m","cumulative":usage(9_000_000,20.0),"agents":[agent(500_000)]}),
+        );
+        assert_eq!(run("payload", Value::Null), before);
+        run("recordUsage", report(9_000_000, 20.0));
+        assert_eq!(run("spentUsd", Value::Null), 2.0);
+        run("recordUsage", report(9_300_000, 20.5));
+        assert_eq!(run("spentUsd", Value::Null), 2.5);
+        run(
+            "recordTurnUsage",
+            json!({"report":{"sessionId":"s","turnId":"next","modelId":"m","usage":{"inputTokens":700000}}}),
+        );
+        assert_eq!(run("spentUsd", Value::Null), 2.7);
+        for n in [500_000, 600_000, 600_000] {
+            run(
+                "recordAgentUsage",
+                json!({"report":{"sessionId":"s","modelId":"m","item":agent(n)}}),
+            );
+        }
+        assert_eq!(run("spentUsd", Value::Null), 2.8);
+        run(
+            "beginResume",
+            json!({"sessionId":"s","modelId":"m","cumulative":usage(9_300_000,20.5)}),
+        );
+        run("recordUsage", report(9_500_000, 20.6));
+        assert_eq!(run("spentUsd", Value::Null), 3.0);
+        assert_eq!(run("snapshot", Value::Null)["sessions"], 1);
+    }
+
+    #[test]
+    fn resume_price_check_leaves_live_reserve_untouched() {
+        let mut budget = Budget::default();
+        budget.evaluate(Some(0.4));
+        let snapshot = budget.snapshot();
+        let check = budget.dispatch("checkReserve", json!(20)).unwrap();
+        assert_eq!(check["allowed"], false);
+        assert_eq!(budget.snapshot(), snapshot);
+    }
 
     #[test]
     fn exact_boundary_and_unrecoverable_storage_error() {
