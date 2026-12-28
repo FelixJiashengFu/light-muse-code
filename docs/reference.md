@@ -2,6 +2,13 @@
 
 [使用说明书](user-guide.md) · [返回 README](../README.md) · [插件配置](../cordis.patch.yml)
 
+## 0.7.0 的改动
+
+- **原生恢复**　本人可在桌面版和 Harness 侧栏按项目浏览、预览和恢复 CLI 主会话。v0.6.0 的本机副本可通过编号摘要关联原会话。[图解](user-guide.md#恢复原生会话)
+- **保留当前连接**　恢复使用单独的候选连接，只有编号、项目、提供方和预算等检查通过且原生状态加载完成后才接替当前连接。失败不会调用 `session/start`，也不拼接或重发旧消息。
+- **账本与待办**　累计用量和子任务使用恢复时的快照作为起点。已处理的事件不因历史加载而重新计费。未决事项由 CLI 回补，恢复操作不会同意命令或替用户回答。
+- **验证**　用真实 CLI 1.5.5 与离线 Echo 验证原进程退出后的两次冷启动恢复。另用本机模拟的 Responses 服务检查第二轮模型请求中的旧问答与新问题。使用 v0.6.0 的代码生成旧会话和副本，再用 v0.7.0 接续，并检查恢复前后本地金额相同。未发送付费请求。
+
 ## 0.6.0 的改动
 
 - **本机记录**　桌面和插件都可按项目保存、搜索、置顶、重命名、删除和导出会话，勾选的消息可以追加到草稿。[使用步骤](user-guide.md#保存和引用会话)
@@ -61,7 +68,7 @@ DSH Host (lib/index.js)
 
 **消息传递**使用同步的 UTF-8 JSON 请求和响应。每次调用通过 `prepare` 取得可写缓冲区，再用 `invoke` 和 `response_len` 读取结果。堆扩容可能更换底层内存，所以读取时重新获取视图。MSP 增量只传本次新增的内容，获取快照时才展开历史。Rust 和侧栏均保留最近 400 条记录。
 
-- Host 侧只启动**一个** `muse serve` 子进程、一个 MSP 会话；面板、开关、聊天工具读写的都是这份状态。
+- Host 侧对外只提供**一个**活动 MSP 会话。列表和预览使用短时只读连接，切换时会短暂并存两个 `muse serve` 进程；面板、开关、聊天工具读写的都是这份状态。
 - 面板使用原生右侧边栏（`ctx.sidebarRightTabs.register` 注册 tab 类型 + `sidebar.right.pane.tab` 注册内容槽），不是 iframe。
 - 审批与提问只能在面板里由**用户**决定：`approval/decide`、`userInput/answer` 只有面板的 HTTP 路由会调用，聊天工具只能读取待办。
 - 聊天工具把结果画进当前对话的同时，`muse_open` 还会触发 `open-panel` 事件，让面板自动出现在右侧边栏——所以从聊天里打开和从开关打开看到的是同一个视图。
@@ -76,6 +83,24 @@ DSH Host (lib/index.js)
   用户开启「无沙箱模式」时，spawn 追加 `--disable-sandbox`（见下节）。
 - **工作区**：默认跟随打开 Muse 的 DSH 会话目录。面板「工作区」可以保存一个本机绝对路径，保存后所有 DSH 会话共用该目录，直到选择「恢复跟随 DSH」。切换活会话的目录会新建 Muse 会话。插件在回合运行中或有待审批、待回答时拒绝切换。
 - **状态文件**：`~/.dsh/muse-code.json`，记录 `enabled`、`disableSandbox`、最近的 `workspace`，以及用户手动指定的 `workspacePinned`（跟随时省略）。
+
+## 原生会话
+
+协议以安装的 Muse CLI 导出的稳定 MSP 类型为准，可用 `muse schema generate-ts --out <目录>` 检查。[官方 Muse Code SDK](https://github.com/meta-models/muse-code-sdk/tree/main/clients/sdk-ts) 也提供会话恢复与历史折叠接口。已用 Muse CLI 1.5.5、MSP v1 验证，无需开启实验模式。
+
+桌面版通过受限 IPC 调用同一组处理函数。Harness 的 `POST /sessions` 要求调用者为本人并通过回环地址、来源和请求头检查。只在面板明确选择后读取 CLI 目录。调用者不能指定日志文件路径、命令行、替换模型或任意历史正文。
+
+| action | 处理方式 |
+| --- | --- |
+| `list` | `session/list` 按已选工作区读取，每页 40 条。再次检查工作区，只展示主会话。当前写入进程未出现在目录时，在第一页补上当前行。 |
+| `preview` | `session/read` 明确请求历史，仅向面板返回最近 12 条用户和 Muse 消息预览，每条最多 2,400 个字符。不会占用原日志。 |
+| `resume` | 请求附上 `id`、`providerId`、`workspace`、`expectedSessionId` 和 `confirm: true`。关闭沙箱时还需明确确认。先读元数据，再发 `session/resume`。编号和工作区在接收响应后再次核对。 |
+
+- 列表只保留当前工作区，分页游标由 CLI 生成。客户端在已加载条目中搜索。原生编号的 SHA-256 可关联本机副本，不从副本还原编号。
+- 已有回合或未决事项时拒绝切换。新连接优先请求快照，支持 `snapshot`、`anchoredSnapshot` 和 `inline`。完整历史不可用时尝试读取有上限的 `view/page` 尾页。面板显示历史缺失提示，工作上下文仍由 Muse 管理。
+- Rust/Wasm 只把项目记录装入原有消息视图，保留最近 400 条。历史读取不会经过实时计费和审批处理。若存在待办指针，先用 `approval/listPending` 回补，再依次处理随响应抵达的实时事件。切换时缓冲最多 2,048 个事件、8 MiB，超过时保留旧连接。
+- 预算检查使用目标模型的预留。账本格式仍为 v1，恢复起点只驻留内存。取原来记账的主会话金额，加上恢复后服务端差额、按新计数计价和新回合累计三者的最大值，再单独计算子任务的新增费用。无法取得完整累计基线时按新用量和回合估计，计价精度受 CLI 报告影响。
+- 桌面版与插件版各有自己的账本和文字副本。如果两端使用相同的 Muse 数据目录和项目，可以找到同一份 CLI 日志。不要在两个进程中同时接管同一会话。
 
 ## 本机记录
 
@@ -239,6 +264,7 @@ muse sandbox windows setup
 
 | 方法 | 路径 | 用途 |
 | --- | --- | --- |
+| POST | `/sessions` | [原生会话](#原生会话)，列出、预览和确认恢复 |
 | POST | `/history` | [本机记录](#本机记录)，只接受本人操作 |
 | GET | `/state` | 当前快照 `{ ok, loading, busy, snapshot }` |
 | GET | `/events` | SSE 推送（见下） |
@@ -275,10 +301,7 @@ SSE 事件（`data: {"type": ...}`）：
 
 ## 已知限制
 
-1. **不续接旧会话**：插件重载或 DSH 重启后，开关恢复为开时会**新建**一个 Muse 会话，而不是 `session/resume`；
-   面板里的历史因此清空。Muse 自己的会话日志仍在磁盘上（`museHome`，默认 `~/.local/share/muse`），
-   可以用 `muse resume` 在 DSH 之外找回。实测 `session/resume` 存在但被 `experimentalApi` 能力锁住、回放语义未验证，
-   插件有意只用稳定面，不赌实验 API。
+1. **恢复需要原生日志和兼容 CLI**　默认启动会新建会话，恢复需在面板中手动确认。旧 CLI 缺少稳定接口、日志已删除或权限配置不兼容时，仍可查阅和引用已保存的文字副本。
 2. **一个 Muse 会话被所有 DSH 会话共享**。默认跟随打开方。在「工作区」保存手动路径后，其他聊天打开 Muse 时也使用该路径。工作区更换只允许在空闲且没有待办时进行。更换目录会开始新会话，原会话的面板历史会清空，花费账本继续累计。
 3. **部分 Windows 环境下 serve 沙箱不可用**：Muse 的 shell 工具会失败，除非用户开启无沙箱模式（等于放弃逐条审批）。
 4. **无沙箱模式没有审批**：`--disable-sandbox` 下 Muse 不会发出 `approval/requested`，命令直接执行。该模式由用户在面板开启。
@@ -344,6 +367,7 @@ cargo clippy --manifest-path core/Cargo.toml --locked --all-targets -- -D warnin
 
 | 测试 | 覆盖内容 |
 | --- | --- |
+| `test/native-sessions.test.mjs` | 原生恢复、跨项目拒绝、失败回退、并发、早到事件、历史截断和计费 |
 | `test/history.test.mjs`、`test/record-format.test.mjs`、`test/desktop-export.test.mjs` | 会话隔离、窗口与容量、自动保存、搜索、引用和导出 |
 | `test/desktop-host.test.mjs` | 桌面启动、工作区隔离、请求约束、CLI 重检、模拟 MSP 子进程、预算锁定和退出清理 |
 | `test/core.test.mjs` | Wasm 导入、内存扩容、Unicode 与实例隔离 |
@@ -352,6 +376,10 @@ cargo clippy --manifest-path core/Cargo.toml --locked --all-targets -- -D warnin
 | `test/session.test.mjs`、`test/msp-launch.test.mjs` | 消息增量、回合结束、待办回补和多平台启动参数 |
 | `test/panel-render.test.mjs`、`test/verify-client.mjs` | 插件注册、请求、输入法、重复提交、代码显示、设置、审批、锁定与解锁 |
 
+### 真实 CLI 离线验收
+
+安装 Muse CLI 1.5.5 后执行 `npm run test:resume`。命令在独立进程和临时用户目录中运行两个测试。测试一用 Echo 在应用外创建持久化会话，关闭原进程后两次从桌面宿主恢复，核对原 ID 和两轮消息。测试二用真实 CLI 的 Meta 提供方连接仅监听回环地址的模拟 Responses 服务，核对模型输入的角色顺序和原始文本，及回合前后的本机账本。两项都不需要真实密钥或付费模型。
+
 另外还有一个**需要 DSH 正在运行**的端到端脚本（走面板自己的 GET `/state`、SSE `/events`、POST `/prompt` 三条通道，
 发出一个真实回合并核对流式增量与最终文本）：`test/panel-transport.mjs`。它会真实调用 Muse（产生费用），只应在验收时手动跑。
 
@@ -359,7 +387,7 @@ cargo clippy --manifest-path core/Cargo.toml --locked --all-targets -- -D warnin
 & $node test\panel-transport.mjs
 ```
 
-提交 PR 时，[自动测试](../.github/workflows/test.yml) 会运行上述检查，并确认 `lib/client.js` 与源码一致。
+提交 PR 时，[自动测试](../.github/workflows/test.yml) 运行 `npm test` 和 Rust 格式、Clippy、单元测试，并确认 `lib/client.js` 与源码一致。真实 CLI 离线验收和需要登录的端到端脚本单独运行。
 
 ## 依赖
 
@@ -367,7 +395,7 @@ cargo clippy --manifest-path core/Cargo.toml --locked --all-targets -- -D warnin
 - 运行时：`@deepseek-ai/schemastery`（`Config` schema，安装插件时自动装）。
 - 仅构建客户端时：`esbuild` + Tailwind CSS v4 + `@ui-sdk/core` / `@ui-sdk/react`（Liquid Glass 组件的精确 beta `0.1.0-beta.13`，打进 `lib/client.js`）。
 - 本机已安装 Muse Code CLI（`muse --version` 可用）且已登录。
-- Muse Code 1.4.11 及以上（MSP **schema v1**）。插件只依赖 schema v1 的方法名与字段（`initialize` / `session/start` /
+- 基础对话需要 Muse Code 1.4.11 及以上。原生恢复推荐 1.5.5 或兼容的更新版本（MSP **schema v1**）。插件只依赖 schema v1 的方法名与字段（`initialize` / `session/start` /
   `turn/start` / `approval/decide` / `userInput/answer` / 视图通知），**不校验**二进制或 schema 的 fingerprint；
   Muse 升级只要仍提供 schema v1，插件无需跟着改。
 - Muse 自带的模型价格目录 `~/.local/share/muse/model-catalog/*.json`（Muse CLI 安装后即有）。目录缺失时插件仍可运行，

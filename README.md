@@ -6,46 +6,46 @@
 
 <p align="center">
   <strong>在独立桌面应用或 DeepSeek Harness 侧栏中使用 Muse Code CLI</strong><br>
-  打开本地项目，审阅命令，管理花费，按项目保存和查找对话。
+  打开本地项目，恢复原有 Muse 会话，审阅命令并管理花费。
 </p>
 
 <p align="center">
-  <a href="#下载">下载 v0.6.0</a> ·
+  <a href="#下载">下载 v0.7.0</a> ·
   <a href="docs/user-guide.md">中文使用说明书</a> ·
-  <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-guide-zh.html">离线说明书</a> ·
+  <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-guide-zh.html">离线说明书</a> ·
   <a href="docs/reference.md">技术参考</a> ·
   <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/latest">最新发布</a>
 </p>
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/desktop-dark.png">
-    <img src="docs/images/desktop-session.png" width="960" alt="独立桌面应用，左侧是当前项目和预算，右侧是包含 Rust 代码的会话">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/native-dark.png">
+    <img src="docs/images/native-light.png" width="960" alt="桌面版的 Muse 会话列表、消息预览与恢复入口">
   </picture>
 </p>
 
 独立桌面版自带 Electron 运行环境和 Rust/Wasm 核心，**无需安装 DeepSeek Harness、Node.js 或 Rust**。依然需要在本机安装并登录 [Muse Code CLI](https://muse.meta.ai/)。这是一个社区开发的客户端。
 
-**v0.6.0 新功能**　点 **记录** 保存会话，按标题和正文搜索，勾选旧消息带回草稿，或导出 Markdown。默认不额外保存对话。只想回顾时，无需启动 Muse。[查看图文步骤](docs/user-guide.md#保存和引用会话)
+**v0.7.0 支持原生恢复。** 重新打开项目后，点 **恢复会话**，或进入 **记录 → Muse 会话**，选择曾经的对话并确认。后续任务沿用原会话 ID 和 Muse 保留的上下文。无需事先在客户端保存副本。[查看恢复步骤](docs/user-guide.md#恢复原生会话)
 
 ## 下载
 
 | 平台 | 安装包 | 如何打开 |
 | --- | --- | --- |
-| **macOS · Apple 芯片** | [下载 v0.6.0 arm64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-macOS-arm64.zip) | M 系列 Mac，解压后将 `Muse Code.app` 拖入「应用程序」 |
-| **macOS · Intel** | [下载 v0.6.0 x64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-macOS-x64.zip) | Intel Mac，解压后打开 `Muse Code.app` |
-| **Windows · x64** | [下载 v0.6.0 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
-| **Linux · x64** | [下载 v0.6.0 tar.gz](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/Muse-Code-v0.6.0-Linux-x64.tar.gz) | 解压后在图形桌面进入应用目录，运行 `./muse-code` |
-| **DeepSeek Harness** | [下载 v0.6.0 插件 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/dsh-muse-code-v0.6.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
+| **macOS · Apple 芯片** | [下载 v0.7.0 arm64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-arm64.zip) | M 系列 Mac，解压后将 `Muse Code.app` 拖入「应用程序」 |
+| **macOS · Intel** | [下载 v0.7.0 x64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-x64.zip) | Intel Mac，解压后打开 `Muse Code.app` |
+| **Windows · x64** | [下载 v0.7.0 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
+| **Linux · x64** | [下载 v0.7.0 tar.gz](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Linux-x64.tar.gz) | 解压后在图形桌面进入应用目录，运行 `./muse-code` |
+| **DeepSeek Harness** | [下载 v0.7.0 插件 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/dsh-muse-code-v0.7.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
 
 > [!IMPORTANT]
-> macOS 包使用 ad-hoc 签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。请从[本项目发布页](https://github.com/FelixJiashengFu/dsh-muse-code/releases)下载，并核对对应版本的 SHA-256 校验值（[v0.6.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.6.0/SHA256SUMS.txt)）。系统可能会拦截首次启动。
+> macOS 包使用 ad-hoc 签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。请从[本项目发布页](https://github.com/FelixJiashengFu/dsh-muse-code/releases)下载，并核对对应版本的 SHA-256 校验值（[v0.7.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/SHA256SUMS.txt)）。系统可能会拦截首次启动。
 
 ## 启动桌面版
 
-1. 在终端运行 `muse --version`，确认 CLI 为 **1.4.11 或以上**。首次登录运行 `muse login`，按照浏览器提示完成确认。
+1. 在终端运行 `muse --version`，基础对话要求 **1.4.11 或以上**。原生恢复建议使用经过验证的 **1.5.5** 或支持相同稳定协议的更新版本。首次登录运行 `muse login`，按照浏览器提示完成确认。
 2. 打开应用，点 **选择项目文件夹**。左侧会显示完整路径。请只选择你信任的项目，Muse 可以读写文件并按审批设置执行命令。
-3. 在 **设置 → 模型** 选择想用的模型。点 **启动 Muse**，等状态变成 **空闲**，即可在底部输入任务。
+3. 接着原任务做时点 **恢复会话**。开始新任务时，在 **设置 → 模型** 选模型，点 **启动 Muse**。等状态变成 **空闲** 再输入任务。
 
 **试试 Ember 1.1**　选择 `muse-ember-1.1`，如果目录中没有，可以输入完整名称并点 **使用自定义**。模型访问取决于你的账号。[查看真实测试和示例提示词](docs/user-guide.md#第一次发送任务)
 
@@ -55,12 +55,19 @@
 
 ### 会话记录
 
+| 入口 | 适合做什么 | 数据来源 |
+| --- | --- | --- |
+| **Muse 会话** | 继续原任务，保留会话 ID、原有上下文和可恢复的待办 | 本机 Muse CLI 的持久化日志 |
+| **本机副本** | 断开 CLI 后查阅正文、导出 Markdown 或选取消息引用 | 本客户端曾主动保存的文字副本 |
+
+已有 v0.6.0 副本时，点 **查找原会话**。客户端用原会话编号的摘要核对日志。若日志已被删除，仍可阅读和引用副本。恢复失败时不会自动创建新会话或重发旧问题。
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/records-dark.png">
   <img src="docs/images/records-light.png" alt="按项目回顾对话，选中一条 Muse 回复后可以导出或引用到草稿" width="960">
 </picture>
 
-桌面版和插件版分别保存记录。只收录你和 Muse 的消息正文，工具输出、推理、审批卡和设置不会进入存档。记录以明文保存在本机，分享前请检查内容。**引用不会自动发送，也不会恢复旧会话的工具状态。**
+桌面版与插件版各自保存本机副本。只收录你和 Muse 的消息正文，工具输出、推理、审批卡和设置不会进入存档。记录以明文保存在本机，分享前请检查内容。**引用不会自动发送，也不会恢复旧会话的工具状态。**
 
 ### 日常操作
 
@@ -73,13 +80,13 @@
 ## 在 Harness 中使用
 
 > [!NOTE]
-> v0.6.0 插件支持 DeepSeek Harness **0.3.0-rc.1 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
+> v0.7.0 插件支持 DeepSeek Harness **0.3.0-rc.1 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
 
 安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 后，解压上方的插件 ZIP。打开 **插件 → 添加插件**，填入包含 `package.json` 和 `cordis.patch.yml` 的目录绝对路径。安装后点 **立即启用**。
 
 <img src="docs/images/muse-toggle.png" alt="聊天输入框左侧的 Muse 开关" width="510">
 
-点击主聊天输入框左侧的 **Muse** 打开侧栏。开关关闭且有上次项目时，点旁边的时钟按钮可以直接浏览已保存的记录。关闭标签只收起面板，要结束会话请关闭 **Muse** 开关。默认跟随打开方的项目目录，也可以固定到另一工作区。[查看安装与工作区图解](docs/user-guide.md#插件版入门)
+点击主聊天输入框左侧的 **Muse** 打开侧栏。开关关闭时，点旁边的时钟按钮可查看本机副本或恢复原会话。关闭标签只收起面板，要结束会话请关闭 **Muse** 开关。默认跟随打开方的项目目录，也可以固定到另一工作区。[查看安装与工作区图解](docs/user-guide.md#插件版入门)
 
 | 聊天工具 | 用途 |
 | --- | --- |
@@ -89,7 +96,7 @@
 | `muse_status` | 查看模型、工作区、花费、沙箱和待办 |
 | `muse_interrupt` | 停止当前回合 |
 
-这些工具与侧栏共用同一个插件会话。审批和提问需要本人在面板处理。[可复制的主聊天指令](docs/user-guide.md#在主聊天里调用-muse)
+这些工具与侧栏共用同一个插件会话。原生恢复必须由本人在面板确认。恢复后主聊天工具可以读取并继续该会话。审批和提问需要本人在面板处理。[可复制的主聊天指令](docs/user-guide.md#在主聊天里调用-muse)
 
 ## 花费与会话
 
@@ -101,12 +108,16 @@
 
 ## 验证与开发
 
-**v0.6.0**　在 Windows 的 DeepSeek Harness 0.3.0-rc.1 和 0.4.0-rc.1 中验证了插件加载、对话、保存、搜索、导出和引用。桌面版使用独立测试目录验证了重开记录、切换项目、置顶、改名和删除。交互测试使用模拟 Muse。本机真实 Muse CLI 1.5.5 已完成 MSP 握手，未发送付费任务。
+**v0.7.0**　在 Windows 上用真实 Muse Code CLI 1.5.5 做了两项独立验证。第一项在原进程退出后两次恢复同一 ID，检查两轮消息。第二项使用本机模拟的 Responses 服务，核对重启后的模型请求中按顺序带有旧问题、旧回答和新问题。另用 v0.6.0 创建会话，再以 v0.7.0 从副本定位并恢复，核对了账本增量。未调用付费模型。
 
-Windows x64 在本机通过启动检查，Linux x64 在 WSL 2 的 Ubuntu 中通过启动检查。两种 macOS 包由 Linux 交叉构建，只完成文件、架构和临时签名内容检查，未在 Mac 上运行或通过 Apple 公证。[详细说明](docs/reference.md#060-的改动)
+Windows 桌面版、Harness 0.3.0-rc.1 和 0.4.0-rc.1 的界面测试使用真实 CLI 的离线 Echo 模式，覆盖预览、取消、会话切换和草稿保留。Windows 和 WSL 2 Ubuntu 下的桌面包已验证启动。两种 Mac 包由 Linux 交叉构建，未在 macOS 实机验证或经 Apple 公证。[技术参考](docs/reference.md#070-的改动)
 
 <details>
 <summary>早期版本的验证记录</summary>
+
+**v0.6.0**　在 Windows 的 DeepSeek Harness 0.3.0-rc.1 和 0.4.0-rc.1 中验证了插件加载、对话、保存、搜索、导出和引用。桌面版使用独立测试目录验证了重开记录、切换项目、置顶、改名和删除。交互测试使用模拟 Muse。本机真实 Muse CLI 1.5.5 已完成 MSP 握手，未发送付费任务。
+
+Windows x64 在本机通过启动检查，Linux x64 在 WSL 2 的 Ubuntu 中通过启动检查。两种 macOS 包由 Linux 交叉构建，只完成文件、架构和临时签名内容检查，未在 Mac 上运行或通过 Apple 公证。[详细说明](docs/reference.md#060-的改动)
 
 
 **v0.5.0**　在真实的 DeepSeek Harness 0.3.0-rc.4、0.3.0-rc.5 和 0.4.0-alpha.1 中检查了安装、开关、面板对话、聊天工具、推理档位和花费记录。测试使用模拟的 Muse 和模型服务，协议字段对照 Muse Code SDK 1.5.5 的类型定义。另在 Mac 上用脚本调用本版代码，接入真实的 Muse Code 1.5.5 和 `muse-spark-1.3` 完成了一条文字消息，后台提醒的花费已计入上限。真实 Muse 下的桌面窗口、Harness 内使用、审批、工具调用和其他模型尚未测试。macOS（arm64、x64）、Windows 和 Linux 桌面包通过了启动检查，其中 macOS x64 包在 Apple 芯片 Mac 上经 Rosetta 2 运行，未在 Intel Mac 上试过。[改动说明](docs/reference.md#050-的改动)
@@ -126,6 +137,8 @@ npm run build
 npm test
 npm run package:plugin
 ```
+
+装有原生 Muse CLI 1.5.5 时，可另运行 `npm run test:resume`。它在临时目录内验证两次冷启动恢复和模型请求的上下文，使用离线 Echo 与回环测试服务。
 
 在目标系统上构建桌面版。安装包会写入 `dist/`。
 
