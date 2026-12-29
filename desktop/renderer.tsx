@@ -142,6 +142,14 @@ function DesktopApp() {
 		close()
 		void perform('switch', () => update('/workspace', { path }))
 	}
+	function selectRecent(path: string) {
+		if (!canChoose || !path || path === workspace) return
+		if (store.get().enabled) setDialog({ kind: 'switch', path })
+		else void perform('switch', () => update('/workspace', { path }))
+	}
+	const recentWorkspaces: string[] = Array.isArray(snapshot.recentWorkspaces)
+		? snapshot.recentWorkspaces.filter((entry: unknown) => typeof entry === 'string' && entry !== workspace).slice(0, 5)
+		: []
 	function download() {
 		void perform('download', async () => { await bridge.openMuseSite() })
 	}
@@ -194,6 +202,15 @@ function DesktopApp() {
 					<Icon name="terminal" size={17}/>开启会话
 				</button>}
 				{inProgress && <p className="desk-note">{pending ? '请先处理待办事项，再切换项目。' : '任务结束后可以切换项目。'}</p>}
+				{recentWorkspaces.length > 0 && <div className="desk-recents">
+					<h3>最近项目</h3>
+					{recentWorkspaces.map(path => (
+						<button key={path} type="button" className="desk-rail-button desk-recent-item" title={path}
+							disabled={!canChoose} onClick={() => selectRecent(path)}>
+							<Icon name="folder" size={14} /><span>{projectName(path)}</span>
+						</button>
+					))}
+				</div>}
 			</div>
 			<div className="desk-bottom">
 				<Usage budget={snapshot.budget} open={showBudget} />
@@ -210,7 +227,7 @@ function DesktopApp() {
 		</aside>
 		<main>
 			{error && <div className="desk-alert" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="关闭提示"><Icon name="close" /></button></div>}
-			<Panel key={workspace} desktop={{ workspace, canChoose, chooseFolder, startPage, exportFile: bridge.exportFile }} />
+			<Panel key={workspace} desktop={{ workspace, canChoose, chooseFolder, selectRecent, onOpenBudget: showBudget, startPage, exportFile: bridge.exportFile }} />
 		</main>
 		{dialog?.kind === 'budget' && <Modal title="花费管理" close={close}>
 			<BudgetBar budget={snapshot.budget} desktop />

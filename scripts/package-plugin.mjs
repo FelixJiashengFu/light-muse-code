@@ -18,9 +18,10 @@ const file = join(dist, name + '-v' + version + '.zip')
 
 try {
 	mkdirSync(dist, { recursive: true })
-	const [manifest] = JSON.parse(execFileSync(process.execPath, [
+	const parsed = JSON.parse(execFileSync(process.execPath, [
 		npm, 'pack', '--dry-run', '--json', '--ignore-scripts'
 	], { cwd: root, encoding: 'utf8' }))
+	const manifest = Array.isArray(parsed) ? parsed[0] : (parsed?.[name] ?? Object.values(parsed ?? {})[0] ?? parsed)
 	for (const { path } of manifest.files) {
 		const target = join(stage, path)
 		mkdirSync(dirname(target), { recursive: true })

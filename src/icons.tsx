@@ -30,7 +30,12 @@ const paths = {
 	test: 'M8 3h8m-6 0v7L4 19q-1 2 1 2h14q2 0 1-2l-6-9V3M8 14h8',
 	stop: 'M5 5h14v14H5z',
 	jump: 'M12 4v16m-6-6 6 6 6-6',
-	terminal: 'm4 5 7 7-7 7m9-1h7'
+	terminal: 'm4 5 7 7-7 7m9-1h7',
+	cli: 'M4 5h16v14H4zM8 10l3 2-3 2m5 0h3',
+	link: 'M14 5h5v5m0-5-7 7m-2-5H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-4',
+	send: 'M4 12 20 4l-4 16-4-6-8-2Z',
+	quote: 'M7 7h4v5l-2 4H6l2-4H7zm8 0h4v5l-2 4h-3l2-4h-1z',
+	file: 'M6 3h8l4 4v14H6zM14 3v4h4'
 }
 
 export type IconName = keyof typeof paths

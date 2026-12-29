@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Muse Code",
-    "description": "Browse and resume a project’s original Muse Code sessions in the sidebar. Continue with the retained context, keep local copies or export Markdown. Chat tools share the active session. The spending cap defaults to $10."
+    "description": "Use Muse Code across DeepSeek Harness, standalone desktop, and Antigravity. Rich safe Markdown, slash commands, native session resume, local history, recent projects, CLI diagnostics, and a default $10 hard spending cap."
   }
 }

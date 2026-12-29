@@ -1,0 +1,18 @@
+{
+  "name": "light-muse-code",
+  "displayName": "Muse Code",
+  "version": "0.8.0",
+  "description": "在 Antigravity 侧栏与独立工作台中使用本地 Muse Code CLI：支持实时流式对话、丰富 Markdown 与文件跳转、原生会话恢复、本机副本检索导出、$10 硬性花费上限护栏与 CLI 诊断。",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Jiasheng Fu",
+    "url": "https://github.com/FelixJiashengFu"
+  },
+  "homepage": "https://github.com/FelixJiashengFu/light-muse-code",
+  "repository": "https://github.com/FelixJiashengFu/light-muse-code",
+  "suggestedPrompts": [
+    "打开 Muse Code 面板，帮我检查本机 CLI 状态和项目会话",
+    "查看当前 Muse Code 会话状态、上下文用量与花费上限",
+    "列出当前项目可恢复的原生 Muse 会话或已保存记录"
+  ]
+}

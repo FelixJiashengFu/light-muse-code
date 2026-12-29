@@ -23,6 +23,18 @@ export const APPROVAL_MODES = [
 	{ value: 'denyUnmatched', label: '未匹配规则时拒绝', short: '未匹配拒绝' }
 ]
 
+function formatContextLimit(limit: unknown): string {
+	const value = Number(limit)
+	if (!Number.isFinite(value) || value <= 0) return ''
+	if (value >= 990_000) return `${Math.round(value / 1_000_000 * 10) / 10}M ctx`
+	if (value >= 1_000) return `${Math.round(value / 1_000)}k ctx`
+	return `${Math.round(value)} ctx`
+}
+
+function projectName(path: string): string {
+	return path.split(/[\\/]/).filter(Boolean).pop() ?? path
+}
+
 function FoldSection({ id, title, summary, open, onToggle, children }: any) {
 	const name = id.slice('mc-fold-'.length)
 	return <section className="mc-fold" data-open={open}>
@@ -37,36 +49,37 @@ function FoldSection({ id, title, summary, open, onToggle, children }: any) {
 	</section>
 }
 
-export function SettingsStrip({ sessionId, initial, desktop }: any) {
+export function SettingsStrip({ sessionId, initial, desktop, antigravity }: any) {
 	const snapshot = useSnapshot()
 	const [error, setError] = useState('')
 	const [customDraft, setCustomDraft] = useState('')
 	const [auth, setAuth] = useState<any>(null)
+	const [cliInfo, setCliInfo] = useState<any>(null)
+	const [cliLoading, setCliLoading] = useState(false)
+	const [cliError, setCliError] = useState('')
 	const [keyDraft, setKeyDraft] = useState('')
 	const [authBusy, setAuthBusy] = useState(false)
 	const [section, setSection] = useState(initial)
 	const [workspaceDraft, setWorkspaceDraft] = useState(snapshot.session?.workspaceRoot ?? snapshot.workspacePref ?? '')
 	const [updating, setUpdating] = useState(false)
 	const toggle = (name: string) => {
-		setSection(section === name ? '' : name)
+		const opening = section !== name
+		setSection(opening ? name : '')
 		setError('')
 		if (name === 'workspace') setWorkspaceDraft(workspace ?? '')
 		if (name !== 'key' || section === 'key') setKeyDraft('')
+		if (name === 'cli' && opening && !cliInfo && !cliLoading) void fetchCliInfo()
 	}
 	const [workspaceBusy, setWorkspaceBusy] = useState(false)
 	const [workspaceError, setWorkspaceError] = useState('')
 	const list = useRef<HTMLDivElement>(null)
 
-	// Disabled or removed buttons can drop keyboard focus onto the document
-	// during a save. Keep Escape and Tab local to the active section.
 	useEffect(() => {
 		if (document.activeElement === document.body && list.current) {
 			list.current.querySelector<HTMLButtonElement>('[aria-expanded="true"]')?.focus({ preventScroll: true })
 		}
 	}, [updating, workspaceBusy, authBusy])
 
-	// Credential presence is host-local state (Muse owns the secret), fetched
-	// once per mount; save/clear refresh it from their own replies.
 	useEffect(() => {
 		let alive = true
 		get(BASE + '/auth')
@@ -78,6 +91,30 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 			.catch(() => {})
 		return () => { alive = false }
 	}, [])
+
+	async function fetchCliInfo() {
+		setCliLoading(true)
+		setCliError('')
+		try {
+			const payload: any = await get(BASE + '/cli-info')
+			if (payload?.ok === true) {
+				setCliInfo(payload.cli)
+				if (payload.cli?.auth) {
+					setAuth({
+						envKeyPresent: payload.cli.auth.envKeyPresent === true,
+						stored: payload.cli.auth.stored === true
+					})
+				}
+			} else {
+				setCliError(String(payload?.error ?? '无法读取 CLI 诊断信息'))
+			}
+		} catch (reason: any) {
+			setCliError(reason instanceof Error ? reason.message : String(reason))
+		} finally {
+			setCliLoading(false)
+		}
+	}
+
 	const budget = snapshot.budget
 	const models = Array.isArray(budget?.models) ? budget.models : []
 	const liveModel = snapshot.session?.modelId ?? null
@@ -86,6 +123,9 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 	const running = snapshot.status === 'running'
 	const workspace = snapshot.session?.workspaceRoot ?? snapshot.workspacePref ?? null
 	const pinnedWorkspace = snapshot.workspacePinned ?? null
+	const recentWorkspaces: string[] = Array.isArray(snapshot.recentWorkspaces)
+		? snapshot.recentWorkspaces.filter((entry: unknown) => typeof entry === 'string' && entry !== workspace)
+		: []
 	const workspaceBlocked = running || snapshot.status === 'starting' || snapshot.approvals.length > 0 || snapshot.questions.length > 0
 
 	const hasMode = mode !== undefined && mode !== null
@@ -95,6 +135,9 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 		modelOptions.push({ value: currentModel, label: `${currentModel}（当前）` })
 	}
 	const currentRow = models.find((model: any) => model.modelId === currentModel)
+	const supportedEfforts = Array.isArray(currentRow?.efforts) && currentRow.efforts.length > 0
+		? new Set<string>(currentRow.efforts)
+		: null
 
 	const changeWorkspace = async (path: string | null) => {
 		if (workspaceBusy || workspaceBlocked) return
@@ -169,8 +212,6 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 			.finally(() => setAuthBusy(false))
 	}
 
-	// Folded heads carry the current value, so a fully folded strip still
-	// answers "which model / mode / tier / key state" at a glance.
 	const modeSummary = APPROVAL_MODES.find((option) => option.value === mode)?.short ?? ''
 	const effortSummary = EFFORT_OPTIONS.find((option) => option.value === currentEffort)?.short ?? currentEffort
 	const keySummary = auth === null
@@ -180,6 +221,14 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 			: auth.stored
 				? '已保存'
 				: '未保存'
+	const workspaceSummary = desktop
+		? desktop.workspace || '尚未选择'
+		: antigravity
+			? workspace || '尚未选择'
+			: pinnedWorkspace === null ? '跟随 DSH' : workspace
+	const cliSummary = cliInfo?.version ? `v${cliInfo.version}` : (snapshot.host?.version ? `v${snapshot.host.version}` : '查看')
+	const allowance = cliInfo?.allowance
+	const runningSessions = Array.isArray(cliInfo?.runningSessions) ? cliInfo.runningSessions : []
 
 	return (
 		<div className="mc-mode" ref={list}>
@@ -188,7 +237,7 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 				<FoldSection
 					id="mc-fold-workspace"
 					title="工作区"
-					summary={desktop ? desktop.workspace || '尚未选择' : pinnedWorkspace === null ? '跟随 DSH' : workspace}
+					summary={workspaceSummary}
 					open={section === 'workspace'}
 					onToggle={() => toggle('workspace')}
 				>
@@ -200,6 +249,18 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 								<Icon name="folder" />{desktop.workspace ? '切换项目' : '选择项目文件夹'}
 							</button>
 						</div>
+						{recentWorkspaces.length > 0 && <div className="mc-recent-block">
+							<div className="mc-mode-hint">最近项目</div>
+							<div className="mc-opt-row mc-recent-chips">
+								{recentWorkspaces.slice(0, 6).map(path => (
+									<button key={path} type="button" className="mc-btn mc-recent-chip"
+										title={path} disabled={!desktop.canChoose}
+										onClick={() => desktop.selectRecent ? desktop.selectRecent(path) : desktop.chooseFolder()}>
+										<Icon name="folder" size={14} /><span>{projectName(path)}</span>
+									</button>
+								))}
+							</div>
+						</div>}
 						<div className="mc-mode-hint">{workspaceBlocked
 							? '请等当前回合结束，并处理完待审批或待回答的事项。'
 							: '只选择你信任的本地目录。切换项目会清空当前会话，花费记录会保留。'}</div>
@@ -222,12 +283,24 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 								disabled={workspaceBusy || workspaceBlocked || workspaceDraft.trim() === '' || workspaceDraft.trim() === pinnedWorkspace}>
 								{workspaceBusy ? '应用中…' : '使用此目录'}
 							</button>
-							{pinnedWorkspace === null ? null : (
+							{!antigravity && pinnedWorkspace !== null ? (
 								<button type="button" className="mc-btn" disabled={workspaceBusy || workspaceBlocked} onClick={() => changeWorkspace(null)}>
 									恢复跟随 DSH
 								</button>
-							)}
+							) : null}
 						</div>
+						{recentWorkspaces.length > 0 && <div className="mc-recent-block">
+							<div className="mc-mode-hint">最近项目</div>
+							<div className="mc-opt-row mc-recent-chips">
+								{recentWorkspaces.slice(0, 6).map(path => (
+									<button key={path} type="button" className="mc-btn mc-recent-chip"
+										title={path} disabled={workspaceBusy || workspaceBlocked}
+										onClick={() => void changeWorkspace(path)}>
+										<Icon name="folder" size={14} /><span>{projectName(path)}</span>
+									</button>
+								))}
+							</div>
+						</div>}
 						<div className="mc-mode-hint">{workspaceBlocked
 							? '请等当前回合结束，并处理完待审批或待回答的事项。'
 							: '更换目录会新建 Muse 会话，面板历史会清空，花费记录会保留。'}</div>
@@ -240,17 +313,25 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 						{modelOptions.map((option: any) => {
 							const row = models.find((model: any) => model.modelId === option.value)
 							const active = option.value === currentModel
+							const ctxLabel = formatContextLimit(row?.contextLimit)
+							const cachedLabel = row?.cachedUsd != null ? `缓存 ${usd(row.cachedUsd)}/M` : ''
+							const meta = [ctxLabel, cachedLabel].filter(Boolean).join(' · ')
 							return (
 								<button type="button"
 									key={option.value}
-									className="mc-btn"
+									className="mc-btn mc-model-option"
 									aria-pressed={active}
 									aria-description={row ? '最坏单次预留 ' + usd(row.worstUsd) : undefined}
-									title={row === undefined ? option.label : `${option.label} · 最坏单次预留 ${usd(row.worstUsd)}${row.priced === false ? ' · 无目录价格（按最贵预留）' : ''}`}
+									title={row === undefined ? option.label : `${option.label}${meta ? ` · ${meta}` : ''} · 最坏单次预留 ${usd(row.worstUsd)}${row.priced === false ? ' · 无目录价格（按最贵预留）' : ''}`}
 									disabled={running || updating}
 									onClick={() => changeModel(option.value)}
 								>
-									<span>{option.label}</span>
+									<span className="mc-model-name">
+										<span>{option.label}</span>
+										{row?.isCurrent && <small className="mc-pill" aria-hidden={true}>当前</small>}
+										{row?.priced === false && <small className="mc-pill" data-tone="warn" aria-hidden={true}>未标价</small>}
+									</span>
+									{meta && <small className="mc-model-meta" aria-hidden={true}>{meta}</small>}
 									{row && <span className="mc-price" aria-hidden={true}>{row.priced === false ? '估算 ' : ''}{usd(row.worstUsd)}</span>}
 									{active && <Icon name="check" size={16}/>}
 								</button>
@@ -301,12 +382,14 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 					<div className="mc-opt-row">
 						{EFFORT_OPTIONS.map((option) => {
 							const active = option.value === currentEffort
+							const supported = !supportedEfforts || option.value === '' || supportedEfforts.has(option.value)
 							return (
 								<button type="button"
 									key={option.value}
-									className="mc-btn"
+									className="mc-btn mc-effort-chip"
+									data-supported={supported}
 									aria-pressed={active}
-									title={option.value || '由 Muse 决定'}
+									title={(option.value || '由 Muse 决定') + (supportedEfforts && option.value ? (supported ? '（模型目录已声明）' : '（当前模型目录未列出）') : '')}
 									disabled={updating} onClick={() => changeEffort(option.value)}
 								>
 									{option.short}
@@ -314,10 +397,11 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 							)
 						})}
 					</div>
+					{supportedEfforts && <div className="mc-mode-hint">目录声明支持：{Array.from(supportedEfforts).join(' / ')}</div>}
 				</FoldSection>
 			</div>
 			{currentRow && <div className="mc-mode-hint mc-reserve">{'当前模型最坏单次预留 ' + usd(currentRow.worstUsd)}</div>}
-			<div className="mc-section-title">账户</div>
+			<div className="mc-section-title">账户与诊断</div>
 			<div className="mc-mode-inner">
 				<FoldSection id="mc-fold-key" title="Meta API 密钥" summary={keySummary} open={section === 'key'} onToggle={() => toggle('key')}>
 					<div className="mc-mode-hint">
@@ -355,6 +439,37 @@ export function SettingsStrip({ sessionId, initial, desktop }: any) {
 						) : null}
 					</div>
 					<div className="mc-mode-hint">密钥通过本机标准输入交给 muse auth。保存后，下次启动会话时生效。</div>
+				</FoldSection>
+				<FoldSection id="mc-fold-cli" title="CLI 与诊断" summary={cliSummary} open={section === 'cli'} onToggle={() => toggle('cli')}>
+					<div className="mc-opt-row">
+						<button type="button" className="mc-btn" disabled={cliLoading} onClick={() => void fetchCliInfo()}>
+							<Icon name="refresh" size={14} />{cliLoading ? '检测中…' : '刷新诊断'}
+						</button>
+					</div>
+					{cliError && <div className="mc-error" role="alert">{cliError}</div>}
+					{cliInfo && <div className="mc-cli-grid">
+						<div><span>CLI 版本</span><strong>{cliInfo.version || '未检测到'}</strong></div>
+						<div><span>启动方式</span><strong>{cliInfo.kind || '未知'}</strong></div>
+						<div><span>凭据状态</span><strong>{cliInfo.auth?.envKeyPresent ? 'META_API_KEY' : cliInfo.auth?.stored ? 'muse auth' : '账号登录/未存'}</strong></div>
+						{cliInfo.path && <div className="mc-cli-wide"><span>路径</span><code title={cliInfo.path}>{cliInfo.path}</code></div>}
+						{cliInfo.error && <div className="mc-cli-wide mc-error">{cliInfo.error}</div>}
+						{allowance && <div className="mc-cli-wide">
+							<span>订阅额度</span>
+							<pre className="mc-cli-json">{JSON.stringify(allowance, null, 2).slice(0, 600)}</pre>
+						</div>}
+						{runningSessions.length > 0 && <div className="mc-cli-wide">
+							<span>本机运行中的 Muse 会话（{runningSessions.length}）</span>
+							<ul className="mc-cli-sessions">
+								{runningSessions.slice(0, 8).map((s: any) => (
+									<li key={s.sessionId ?? s.name}>
+										<code>{String(s.sessionId ?? '').slice(0, 8)}</code>
+										<span>{s.workspaceLabel || s.name || '未命名'}</span>
+									</li>
+								))}
+							</ul>
+						</div>}
+					</div>}
+					{!cliInfo && !cliLoading && !cliError && <div className="mc-mode-hint">点击「刷新诊断」运行只读版本、额度与本机会话检查。</div>}
 				</FoldSection>
 			</div>
 			{snapshot.session?.sessionId && <div className="mc-mode-hint mc-reserve" title={snapshot.session.sessionId}>

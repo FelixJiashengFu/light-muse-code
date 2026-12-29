@@ -70,6 +70,29 @@ struct Row {
     output_limit: Option<f64>,
     background_agent_model: Option<String>,
     currency: Option<String>,
+    is_current: bool,
+    efforts: Vec<String>,
+}
+
+fn parse_efforts(raw: &Value) -> Vec<String> {
+    let mut tiers = Vec::new();
+    for entry in raw["reasoning_effort_variants"]
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
+        let Some(tier) = entry["tier"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        else {
+            continue;
+        };
+        if !tiers.iter().any(|existing: &String| existing == tier) {
+            tiers.push(tier.to_owned());
+        }
+    }
+    tiers
 }
 
 impl Row {
@@ -89,6 +112,8 @@ impl Row {
             output_limit: amount(&raw["output_limit"]),
             background_agent_model: nonempty(&raw["background_agent_model"]).map(str::to_owned),
             currency: cost["currency"].as_str().map(str::to_owned),
+            is_current: raw["is_current"] == true,
+            efforts: parse_efforts(raw),
         })
     }
 
@@ -109,8 +134,13 @@ pub(super) struct Choice {
     priced: bool,
     input_usd: Option<f64>,
     output_usd: Option<f64>,
+    cached_usd: Option<f64>,
+    context_limit: Option<f64>,
+    output_limit: Option<f64>,
     worst_usd: f64,
     is_default: bool,
+    is_current: bool,
+    efforts: Vec<String>,
 }
 
 #[derive(Default, Serialize)]
@@ -174,10 +204,15 @@ impl Catalog {
                     priced: prices.is_some(),
                     input_usd: prices.map(|p| p.input),
                     output_usd: prices.map(|p| p.output),
+                    cached_usd: prices.map(|p| p.cached),
+                    context_limit: row.context_limit,
+                    output_limit: row.output_limit,
                     worst_usd: catalog
                         .reserve(Some(&row.model_id), None)
                         .unwrap_or_default(),
                     is_default: catalog.default_model_id.as_ref() == Some(&row.model_id),
+                    is_current: row.is_current,
+                    efforts: row.efforts.clone(),
                 }
             })
             .collect();
@@ -273,5 +308,33 @@ mod tests {
             ]}));
             assert_eq!(catalog.reserve(Some("test"), None), None);
         }
+    }
+
+    #[test]
+    fn choice_metadata_exposes_cached_limits_current_and_deduped_efforts() {
+        let catalog = Catalog::parse(&json!({"rows":[
+            {
+                "model_id": "muse-ember-1.1",
+                "display_label": "Ember 1.1",
+                "is_current": true,
+                "context_limit": 1007997,
+                "output_limit": 128000,
+                "cost": {"input": "4", "output": "20", "cached": "0.2"},
+                "reasoning_effort_variants": [
+                    {"tier": "low"},
+                    {"tier": "high"},
+                    {"tier": "low"},
+                    {"tier": ""},
+                    {}
+                ]
+            }
+        ]}));
+        assert_eq!(catalog.choices.len(), 1);
+        let c = &catalog.choices[0];
+        assert!(c.is_current);
+        assert_eq!(c.cached_usd, Some(0.2));
+        assert_eq!(c.context_limit, Some(1_007_997.0));
+        assert_eq!(c.output_limit, Some(128_000.0));
+        assert_eq!(c.efforts, vec!["low", "high"]);
     }
 }

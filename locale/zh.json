@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Muse Code",
-    "description": "在侧栏中使用 Muse Code。按项目预览并恢复原生会话，继续原有上下文，也可保存本机副本、导出 Markdown。主聊天工具与侧栏共用活动会话。默认花费上限为 10 美元，可在面板调整。"
+    "description": "在 DeepSeek Harness、独立桌面版与 Antigravity 中使用 Muse Code。支持安全 Markdown、斜杠命令、原生会话恢复、本机副本检索导出、最近项目、CLI 诊断与默认 $10 硬性花费上限。"
   }
 }

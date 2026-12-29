@@ -1,8 +1,15 @@
 # Muse Code 使用说明书
 
-**v0.7.0**　[项目首页](../README.md) · [下载本版](https://github.com/FelixJiashengFu/dsh-muse-code/releases/tag/v0.7.0) · [技术参考](reference.md)
+**v0.8.0**　[项目首页](../README.md) · [技术参考](reference.md)
 
-想从桌面直接打开项目，选 **独立桌面版**。想在 DeepSeek Harness 的主聊天里指挥 Muse，选 **Harness 插件版**。两种版本都由本机的 Muse Code CLI 执行任务。桌面版无需安装 Harness、Node.js 或 Rust。
+想从桌面直接打开项目，选 **独立桌面版**。想在 DeepSeek Harness 的主聊天里指挥 Muse，选 **Harness 插件版**。想在 Antigravity 侧栏或全屏工作台中协同使用，选 **Antigravity 插件版**。三种形态都由本机的 Muse Code CLI 执行任务，共享同一套 Rust/Wasm 花费护栏与会话核心。
+
+## Antigravity 插件版快速入门
+
+1. 运行 `npm run build:mcp-app && npm run sync:antigravity` 将插件同步到 `~/.gemini/config/plugins/light-muse-code/`。
+2. 在 Antigravity 中点击侧栏 `+` 菜单或左侧全局入口打开 **Muse Code**，或在对话中要求“打开 Muse Code 面板”。
+3. 在设置 → 工作区中选择或点击 **最近项目**，再点击 **开启 Muse 会话** 或 **恢复会话**。输入框支持 `/` 快捷命令和 `↑`/`↓` 历史回溯。
+4. 在 Muse 回复右上角可一键 **引用**、**引用到对话** 或 **发给 Antigravity**；回复行内代码中的文件路径可直接点击在 Antigravity 侧栏打开。
 
 [选择下载包](#选择下载包) · [登录 Muse](#登录-muse) · [桌面版入门](#桌面版入门) · [插件版入门](#插件版入门) · [第一次发送任务](#第一次发送任务) · [恢复原生会话](#恢复原生会话) · [保存和引用会话](#保存和引用会话) · [模型与推理](#模型与推理) · [审批与提问](#审批与提问) · [管理花费](#管理花费) · [排查问题](#排查问题)
 
@@ -10,13 +17,14 @@
 
 | 你的环境 | 下载 | 打开方式 |
 | --- | --- | --- |
-| Mac，Apple 芯片（M 系列） | [macOS arm64 v0.7.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-arm64.zip) | 解压，把 `Muse Code.app` 拖到「应用程序」后打开 |
-| Mac，Intel 处理器 | [macOS x64 v0.7.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-x64.zip) | 同上。可在苹果菜单 → 关于本机确认芯片 |
-| Windows，Intel 或 AMD 64 位 | [Windows x64 v0.7.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Windows-x64.zip) | 全部解压，在解压后的文件夹内双击 `Muse Code.exe`，保留同目录的文件 |
-| Linux，x86-64 图形桌面 | [Linux x64 v0.7.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Linux-x64.tar.gz) | 解压，进入 `Muse Code-linux-x64` 目录，运行 `./muse-code` |
-| 已有 DeepSeek Harness | [插件 ZIP v0.7.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/dsh-muse-code-v0.7.0.zip) | 需要 Harness 0.3.0-rc.1 至 0.4.x。解压后按[插件版入门](#插件版入门)添加本地目录 |
+| **Antigravity 插件** | [Antigravity 插件 ZIP v0.8.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/light-muse-code-antigravity-v0.8.0.zip) | 解压到 `~/.gemini/config/plugins/light-muse-code/`，或按上方命令行源码同步 |
+| **已有 DeepSeek Harness** | [插件 ZIP v0.8.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/dsh-muse-code-v0.8.0.zip) | 需要 Harness 0.3.0-rc.1 至 0.4.x。解压后按[插件版入门](#插件版入门)添加本地目录 |
+| Mac，Apple 芯片（M 系列） | [macOS arm64 v0.7.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-arm64.zip) | v0.7.0 桌面安装包回退（v0.8.0 可从源码构建） |
+| Mac，Intel 处理器 | [macOS x64 v0.7.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-x64.zip) | 同上。可在苹果菜单 → 关于本机确认芯片 |
+| Windows，Intel 或 AMD 64 位 | [Windows x64 v0.7.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Windows-x64.zip) | v0.7.0 桌面安装包回退。全部解压后双击 `Muse Code.exe` |
+| Linux，x86-64 图形桌面 | [Linux x64 v0.7.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Linux-x64.tar.gz) | v0.7.0 桌面安装包回退。解压后运行 `./muse-code` |
 
-**首次打开前**，请确认下载来自本仓库。macOS 包使用本地临时签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。系统可能显示安全提示。可将文件的 SHA-256 与对应版本的 SHA256SUMS.txt（[v0.7.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/SHA256SUMS.txt)） 中同名文件的值逐字核对。若不一致，请停止运行并重新下载。无需关闭系统安全保护。
+**首次打开前**，请确认下载来自本仓库。可将文件的 SHA-256 与对应版本的 SHA256SUMS.txt（[v0.8.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/SHA256SUMS.txt) · [v0.7.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/SHA256SUMS.txt)）中同名文件的值逐字核对。若不一致，请停止运行并重新下载。v0.8.0 优先发布 Antigravity 与 DeepSeek Harness 插件包，独立桌面包暂沿用 v0.7.0 下载。macOS 桌面包使用本地临时签名，Windows 桌面包未做发布者签名。
 
 GitHub 自动生成的 **Source code** 供开发者构建使用。旧版 HTML 预览只模拟界面，不能连接真实模型。
 
@@ -229,6 +237,6 @@ GitHub 自动生成的 **Source code** 供开发者构建使用。旧版 HTML �
 
 更新前结束当前任务并保存重要回复。桌面版退出后替换整个应用或解压目录。插件版按 Harness 提示卸载旧插件，再从新版插件目录安装。请保留项目目录、Muse CLI 数据目录、账本和本机副本。
 
-如需[提交问题](https://github.com/FelixJiashengFu/dsh-muse-code/issues)，请注明操作系统、桌面版或插件版、版本号、CLI 版本、所选模型以及复现步骤。截图请遮住私人目录、账号、密钥和带访问令牌的地址。
+如需[提交问题](https://github.com/FelixJiashengFu/light-muse-code/issues)，请注明操作系统、桌面版或插件版、版本号、CLI 版本、所选模型以及复现步骤。截图请遮住私人目录、账号、密钥和带访问令牌的地址。
 
 [回到下载选择](#选择下载包) · [查看技术参考](reference.md)

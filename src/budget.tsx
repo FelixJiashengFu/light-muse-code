@@ -7,9 +7,9 @@ import { Icon } from './icons'
 const CAP_PRESETS = [5, 10, 25, 50, 100]
 
 /** Human label for a cap source (`budget.capSource` from the host guard). */
-function capSourceLabel(source: any) {
+function capSourceLabel(source: any, embedded: boolean) {
 	switch (source) {
-		case 'config': return '插件配置（cordis.patch.yml）'
+		case 'config': return embedded ? '插件配置' : '插件配置（cordis.patch.yml）'
 		case 'panel': return '面板里保存的值'
 		case 'ledger': return '本地账本'
 		case 'default': return '默认值 $10'
@@ -19,20 +19,23 @@ function capSourceLabel(source: any) {
 
 /**
  * The spend card: spent / cap, the worst-case reserve held for the next
- * call, and the user-only controls that move the ceiling — one-tap presets,
- * a glass slider + exact input, and (locked or not) a slide-to-confirm
- * ledger reset. It deliberately renders in both panel states: a locked
- * guard also turns the switch off, so the unlock controls have to stay
- * reachable while the panel says "已关闭".
- * @param {object} props - `budget` snapshot (or null before the first push).
- * @returns {object|null} React element, or null while the guard is unknown.
+ * call, top-session breakdown, catalog reload when missing, and the user-only
+ * controls that move the ceiling.
  */
-export function BudgetBar({ budget, desktop = false }: any) {
+export function BudgetBar({ budget, desktop = false, antigravity = false, forceOpenKey = 0 }: any) {
+	const embedded = desktop || antigravity
 	const [expanded, setExpanded] = useState(desktop)
 	const [cardOpen, setCardOpen] = useState(desktop)
 	const [draft, setDraft] = useState('')
 	const [busy, setBusy] = useState('')
 	const [error, setError] = useState('')
+
+	useEffect(() => {
+		if (forceOpenKey > 0) {
+			setCardOpen(true)
+			setExpanded(true)
+		}
+	}, [forceOpenKey])
 
 	// Keep the draft in sync with the authoritative cap until the user edits.
 	const capFromServer = Number(budget?.capUsd ?? 0)
@@ -49,22 +52,10 @@ export function BudgetBar({ budget, desktop = false }: any) {
 	const reserved = Number(budget.reservedUsd ?? 0)
 	const ratio = cap > 0 ? Math.max(0, Math.min(1, spent / cap)) : 0
 	const tone = locked ? 'danger' : budget.status === 'near' ? 'warn' : 'ok'
-	// The adjust area opens by default once locked: raising the cap is the way out.
+	const topSessions = Array.isArray(budget.topSessions) ? budget.topSessions : []
 	const open = expanded || locked
-	// The whole card folds to its head + progress track. Locked stays forced
-	// open (the unlock controls must stay reachable); the toggle is hidden
-	// in that state so it never looks dead.
 	const cardExpanded = cardOpen || locked
 
-	/**
-	 * Send one guard mutation and fold its reply into the shared store.
-	 * Never rejects: the result object carries failure, so plain buttons
-	 * (presets, save) log no unhandled rejection while the slide-to-confirm
-	 * re-throws explicitly to spring its thumb back.
-	 * @param {string} action - the action being sent, for the busy label.
-	 * @param {object} payload - request body.
-	 * @returns {Promise<{ok: boolean, skipped?: boolean, error?: any}>} the outcome.
-	 */
 	const submit = async (action: string, payload: any) => {
 		if (busy !== '') return { ok: true, skipped: true }
 		setBusy(action)
@@ -92,8 +83,6 @@ export function BudgetBar({ budget, desktop = false }: any) {
 		return applyCap(value)
 	}
 
-	// The slider's track grows past $100 when the cap itself does, so it never
-	// sits pinned at the end while the exact input says otherwise.
 	const sliderMax = Math.max(100, Math.ceil(cap) || 100)
 	const sliderValue = Math.max(1, Math.min(sliderMax, Math.round(Number(draft) || cap || 10)))
 
@@ -121,8 +110,14 @@ export function BudgetBar({ budget, desktop = false }: any) {
 						<span>安全预留 <strong>{usd(reserved)}</strong></span>
 						<span>{budget.calls ?? 0} 次调用</span>
 						{budget.agentUsd > 0 && <span>含子代理约 {usd(budget.agentUsd)}</span>}
-						<span>上限来自{capSourceLabel(budget.capSource)}</span>
+						<span>上限来自{capSourceLabel(budget.capSource, embedded)}</span>
 					</div>
+					{budget.catalogOk === false && <div className="mc-warn-body mc-budget-catalog" role="alert">
+						<span>未读取到模型价格目录，新调用已暂停（fail-closed）。</span>
+						<button type="button" className="mc-btn" disabled={busy !== ''} onClick={() => void submit('reload-catalog', { action: 'reload-catalog' })}>
+							<Icon name="refresh" size={14} />{busy === 'reload-catalog' ? '重载中…' : '重新加载价格目录'}
+						</button>
+					</div>}
 					{locked && <div className="mc-warn-body" role="alert">
 						{budget.lockedReason ?? '已达到花费上限。'}
 						{budget.lockedCode !== 'ledger-corrupt' && ' 请将上限调至足以覆盖已花费和安全预留的金额，或重置花费记录。'}
@@ -130,7 +125,9 @@ export function BudgetBar({ budget, desktop = false }: any) {
 					{open ? (
 						<>
 							{budget.capSource === 'config' ? (
-								<div className="mc-hint">重启时会恢复配置中的 capUsd。要永久调整，请在 cordis.patch.yml 里改上限。</div>
+								<div className="mc-hint">{embedded
+									? '重启时会恢复配置文件中的 capUsd。'
+									: '重启时会恢复配置中的 capUsd。要永久调整，请在 cordis.patch.yml 里改上限。'}</div>
 							) : null}
 							<div className="mc-presets">
 								<span className="mc-hint">上限</span>
@@ -197,9 +194,23 @@ export function BudgetBar({ budget, desktop = false }: any) {
 							</button>
 						</div>
 					)}
+					{topSessions.length > 0 && <details className="mc-budget-sessions">
+						<summary>按会话花费排行（共 {budget.sessionCount ?? topSessions.length} 个会话）</summary>
+						<ul>
+							{topSessions.map((row: any) => (
+								<li key={row.sessionId}>
+									<code title={row.sessionId}>{String(row.sessionId).slice(0, 12)}</code>
+									<span>{row.calls ?? 0} 次</span>
+									<strong>{usd(row.spentUsd)}</strong>
+								</li>
+							))}
+						</ul>
+					</details>}
 					<div className="mc-hint">{desktop
 						? '花费在此桌面应用内累计。达到上限时会停止当前会话，不影响单独启动的其他 Muse 进程。'
-						: '达到上限时会停止此插件的 Muse 会话。终端里单独启动的 Muse 不受影响。'}</div>
+						: antigravity
+							? '花费在此 Antigravity 插件内独立累计。达到上限时会停止当前会话，不影响终端里的 Muse。'
+							: '达到上限时会停止此插件的 Muse 会话。终端里单独启动的 Muse 不受影响。'}</div>
 				</div>
 			) : null}
 			{error === '' ? null : <div className="mc-error" role="alert">{error}</div>}

@@ -10,3 +10,4 @@ core/target/
 
 # Local Electron builds and release archives
 /dist/
+adapters/*/dist/
