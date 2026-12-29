@@ -5,16 +5,16 @@
 <h1 align="center">Muse Code</h1>
 
 <p align="center">
-  <strong>在独立桌面应用或 DeepSeek Harness 侧栏中使用 Muse Code CLI</strong><br>
+  <strong>在独立桌面应用、DeepSeek Harness 侧栏或 Antigravity 中使用 Muse Code CLI</strong><br>
   打开本地项目，恢复原有 Muse 会话，审阅命令并管理花费。
 </p>
 
 <p align="center">
-  <a href="#下载">下载 v0.7.0</a> ·
+  <a href="#下载">下载 / 安装 v0.8.0</a> ·
+  <a href="#在-antigravity-中使用">Antigravity 插件</a> ·
   <a href="docs/user-guide.md">中文使用说明书</a> ·
-  <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-guide-zh.html">离线说明书</a> ·
   <a href="docs/reference.md">技术参考</a> ·
-  <a href="https://github.com/FelixJiashengFu/dsh-muse-code/releases/latest">最新发布</a>
+  <a href="https://github.com/FelixJiashengFu/light-muse-code/releases/latest">最新发布</a>
 </p>
 
 <p align="center">
@@ -26,20 +26,40 @@
 
 独立桌面版自带 Electron 运行环境和 Rust/Wasm 核心，**无需安装 DeepSeek Harness、Node.js 或 Rust**。依然需要在本机安装并登录 [Muse Code CLI](https://muse.meta.ai/)。这是一个社区开发的客户端。
 
+**v0.8.0 全面增强并原生适配 Antigravity。** 新增 SEP-1865 MCP App 插件（支持侧栏面板与全屏工作台、`open_muse_code` 与 `muse_*` 工具、文件跳转、回复双向引用）、安全 Markdown 排版（标题/列表/引用/表格/长代码折叠）、斜杠快捷命令与输入历史、最近项目一键切换、CLI 诊断、模型上下文/缓存价格/推理档位提示、花费会话排行与价格目录重载。[查看 Antigravity 接入说明](#在-antigravity-中使用)
+
 **v0.7.0 支持原生恢复。** 重新打开项目后，点 **恢复会话**，或进入 **记录 → Muse 会话**，选择曾经的对话并确认。后续任务沿用原会话 ID 和 Muse 保留的上下文。无需事先在客户端保存副本。[查看恢复步骤](docs/user-guide.md#恢复原生会话)
 
 ## 下载
 
 | 平台 | 安装包 | 如何打开 |
 | --- | --- | --- |
-| **macOS · Apple 芯片** | [下载 v0.7.0 arm64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-arm64.zip) | M 系列 Mac，解压后将 `Muse Code.app` 拖入「应用程序」 |
-| **macOS · Intel** | [下载 v0.7.0 x64 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-x64.zip) | Intel Mac，解压后打开 `Muse Code.app` |
-| **Windows · x64** | [下载 v0.7.0 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Windows-x64.zip) | 完整解压，在文件夹内运行 `Muse Code.exe` |
-| **Linux · x64** | [下载 v0.7.0 tar.gz](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Linux-x64.tar.gz) | 解压后在图形桌面进入应用目录，运行 `./muse-code` |
-| **DeepSeek Harness** | [下载 v0.7.0 插件 ZIP](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/dsh-muse-code-v0.7.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
+| **Antigravity 插件** | [下载 v0.8.0 插件 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/light-muse-code-antigravity-v0.8.0.zip) | 解压到 `~/.gemini/config/plugins/light-muse-code/`，或源码运行 `npm run build:mcp-app && npm run sync:antigravity` |
+| **DeepSeek Harness** | [下载 v0.8.0 插件 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/dsh-muse-code-v0.8.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
+| **macOS · Apple 芯片** | [下载 v0.7.0 arm64 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-arm64.zip) | v0.7.0 桌面安装包（v0.8.0 可从源码执行 `npm run build:desktop && npm run package:desktop` 构建） |
+| **macOS · Intel** | [下载 v0.7.0 x64 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-x64.zip) | v0.7.0 桌面安装包（同上） |
+| **Windows · x64** | [下载 v0.7.0 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Windows-x64.zip) | v0.7.0 桌面安装包（完整解压后运行 `Muse Code.exe`） |
+| **Linux · x64** | [下载 v0.7.0 tar.gz](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Linux-x64.tar.gz) | v0.7.0 桌面安装包（解压后运行 `./muse-code`） |
 
 > [!IMPORTANT]
-> macOS 包使用 ad-hoc 签名，未经 Apple 开发者签名和公证。Windows 包未做发布者签名。请从[本项目发布页](https://github.com/FelixJiashengFu/dsh-muse-code/releases)下载，并核对对应版本的 SHA-256 校验值（[v0.7.0](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.7.0/SHA256SUMS.txt)）。系统可能会拦截首次启动。
+> v0.8.0 优先发布 Antigravity 与 DeepSeek Harness 插件归档；独立桌面安装包暂保留 v0.7.0 作为下载回退，待 CI 额度或本机构建磁盘余量充足后补传。请从[本项目发布页](https://github.com/FelixJiashengFu/light-muse-code/releases)下载，并核对 SHA-256 校验值（[v0.8.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/SHA256SUMS.txt) · [v0.7.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/SHA256SUMS.txt)）。macOS 桌面包使用 ad-hoc 签名，Windows 桌面包未做发布者签名，系统可能拦截首次启动。
+
+## 在 Antigravity 中使用
+
+`light-muse-code` 现提供原生 Antigravity 插件与 SEP-1865 MCP App（复用共享 `lib/embedded-host.js` 与 Rust/Wasm 核心）：
+
+- **双入口**：侧栏面板（`aux_pane`，`hideFloatingComposer: true`）与左侧边栏全屏工作台（`global`，含左侧项目/最近项目/视图/花费/CLI 状态栏）。
+- **双向联动**：在 Muse 回复上可一键 **引用** 到草稿、**引用到对话**（`updateModelContext`）或 **发给 Antigravity**（`sendMessage`），行内代码里的项目文件路径可直接在侧栏打开（`fileView`）。
+- **实时流式**：通过单通道长轮询 `mc_poll_events` 推送增量与审批/花费事件，主题变量自动跟随 Antigravity 亮/暗模式。
+- **安全边界**：模型可调用 `open_muse_code`、`muse_open`、`muse_status`、`muse_prompt`、`muse_read`（支持 `waitMs` 等待完成或待办）、`muse_interrupt`、`muse_sessions`；审批、提问、花费上限/重置、API 密钥和无沙箱模式仅限面板内由本人操作。
+
+```bash
+npm ci
+npm run build:all
+npm ci --prefix adapters/mcp-app
+npm run build:mcp-app
+npm run sync:antigravity   # 同步到 ~/.gemini/config/plugins/light-muse-code/
+```
 
 ## 启动桌面版
 
@@ -80,7 +100,7 @@
 ## 在 Harness 中使用
 
 > [!NOTE]
-> v0.7.0 插件支持 DeepSeek Harness **0.3.0-rc.1 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/dsh-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
+> v0.8.0 插件支持 DeepSeek Harness **0.3.0-rc.1 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
 
 安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 后，解压上方的插件 ZIP。打开 **插件 → 添加插件**，填入包含 `package.json` 和 `cordis.patch.yml` 的目录绝对路径。安装后点 **立即启用**。
 
@@ -107,6 +127,8 @@
 [为什么还有余额却被锁定](docs/user-guide.md#还有余额却被锁定) · [定价与账本格式](docs/reference.md#花费上限) · [常见问题](docs/user-guide.md#排查问题) · [沙箱排查](docs/reference.md#沙箱排查)
 
 ## 验证与开发
+
+**v0.8.0**　在 macOS (Apple Silicon) 上完成全量本地验证：Rust `fmt --check`、`clippy -D warnings`、16 项 `cargo test` 及 Wasm 重建通过；`npm run build` 生成可复现 `lib/client.js`（391.2 KiB）；`npm test` 104 项全部通过（含 31 项面板渲染与新增 Markdown/诊断/最近项目测试），`verify-client` 26 项通过；`npm run test:mcp-app` 3 项端到端测试全部通过（握手、单文件 UI、安全边界、并发长轮询即时唤醒、`$9.99` 超限停机锁定与退出零残留）；`npm run test:resume` 用真实 Muse Code CLI 1.5.5（离线 Echo + 回环 Responses）2 项通过，未发起付费请求。已在 Antigravity 实时发现并加载 `light-muse-code` 插件及 `light-muse-code_muse` MCP 服务。受本机内盘空间（约 482 MiB 可用）及 GitHub Actions 账单限制影响，v0.8.0 暂未打包新的独立桌面安装包。[技术参考](docs/reference.md#080-的改动)
 
 **v0.7.0**　在 Windows 上用真实 Muse Code CLI 1.5.5 做了两项独立验证。第一项在原进程退出后两次恢复同一 ID，检查两轮消息。第二项使用本机模拟的 Responses 服务，核对重启后的模型请求中按顺序带有旧问题、旧回答和新问题。另用 v0.6.0 创建会话，再以 v0.7.0 从副本定位并恢复，核对了账本增量。未调用付费模型。
 
@@ -159,4 +181,4 @@ npm test
 
 </details>
 
-[架构与开发说明](docs/reference.md) · [Liquid Glass 组件来源](vendor/liquid-glass/README.md) · [报告问题](https://github.com/FelixJiashengFu/dsh-muse-code/issues) · [MIT 许可证](LICENSE)
+[架构与开发说明](docs/reference.md) · [Liquid Glass 组件来源](vendor/liquid-glass/README.md) · [报告问题](https://github.com/FelixJiashengFu/light-muse-code/issues) · [MIT 许可证](LICENSE)

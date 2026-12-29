@@ -8,6 +8,10 @@ use super::{DEFAULT_CAP, MAX_CAP, VERSION, amount, catalog::Catalog, nonempty, r
 
 const TURN_LIMIT: usize = 500;
 
+fn is_zero(n: &u64) -> bool {
+    *n == 0
+}
+
 #[derive(Default, Deserialize, Serialize, PartialEq, Clone)]
 #[serde(rename_all = "camelCase")]
 struct SessionCost {
@@ -19,11 +23,21 @@ struct SessionCost {
     // cover the session's own calls.
     #[serde(default)]
     agent_usd: f64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    calls: u64,
     #[serde(default)]
     partial: bool,
     last_model_id: Option<String>,
     #[serde(default)]
     updated_at: u64,
+}
+
+#[derive(Serialize, PartialEq, Debug)]
+#[serde(rename_all = "camelCase")]
+pub(super) struct TopSession {
+    pub session_id: String,
+    pub spent_usd: f64,
+    pub calls: u64,
 }
 
 impl SessionCost {
@@ -174,6 +188,28 @@ impl Ledger {
 
     pub fn session_count(&self) -> usize {
         self.sessions.len()
+    }
+
+    pub fn top_sessions(&self, limit: usize) -> Vec<TopSession> {
+        let mut rows: Vec<TopSession> = self
+            .sessions
+            .iter()
+            .filter_map(|(session_id, cost)| {
+                let spent_usd = cost.total();
+                (spent_usd > 0.0 || cost.calls > 0).then(|| TopSession {
+                    session_id: session_id.clone(),
+                    spent_usd,
+                    calls: cost.calls,
+                })
+            })
+            .collect();
+        rows.sort_by(|a, b| {
+            b.spent_usd
+                .total_cmp(&a.spent_usd)
+                .then_with(|| a.session_id.cmp(&b.session_id))
+        });
+        rows.truncate(limit);
+        rows
     }
 
     pub fn agent_spend(&self) -> f64 {
@@ -375,6 +411,7 @@ impl Ledger {
             self.last_model_id.clone_from(&record.last_model_id);
         }
         self.updated_at = now;
+        record.calls = record.calls.saturating_add(1);
         record.updated_at = now;
         self.sessions.insert(session, record);
         true

@@ -21,6 +21,7 @@ let window
 let host
 let unsub
 let selected
+const allowedRecents = new Set()
 let quitting = false
 
 protocol.registerSchemesAsPrivileged([{
@@ -86,10 +87,20 @@ function registerIPC() {
 	})
 	handle('request', async (path, body) => {
 		if (path === '/plugins/dsh-muse-code/workspace') {
-			if (!selected || body?.path !== selected) return {ok: false, error: '请先用文件夹选择器选定项目。'}
-			selected = null
+			const target = body?.path
+			if ((!selected || target !== selected) && !allowedRecents.has(target)) {
+				return {ok: false, error: '请先用文件夹选择器选定项目。'}
+			}
+			if (selected && target === selected) selected = null
 		}
-		return host.request(path, body)
+		const reply = await host.request(path, body)
+		const recents = reply?.snapshot?.recentWorkspaces
+		if (Array.isArray(recents)) {
+			for (const entry of recents) {
+				if (typeof entry === 'string' && entry) allowedRecents.add(entry)
+			}
+		}
+		return reply
 	})
 	ipcMain.on('muse:subscribe', event => {
 		if (!trusted(event)) return
@@ -137,7 +148,7 @@ function setupMenu() {
 		{ label:'编辑', submenu:[{role:'undo'},{role:'redo'},{type:'separator'},{role:'cut'},{role:'copy'},{role:'paste'},{role:'selectAll'}] },
 		{ label:'视图', submenu:[{role:'resetZoom'},{role:'zoomIn'},{role:'zoomOut'},{role:'togglefullscreen'}] },
 		{ label:'帮助', submenu:[
-			{label:'使用说明书',click:()=>shell.openExternal('https://github.com/FelixJiashengFu/dsh-muse-code/blob/main/docs/user-guide.md')},
+			{label:'使用说明书',click:()=>shell.openExternal('https://github.com/FelixJiashengFu/light-muse-code/blob/main/docs/user-guide.md')},
 			{label:'Muse Code 官网',click:()=>shell.openExternal(website)}
 		]}
 	]))

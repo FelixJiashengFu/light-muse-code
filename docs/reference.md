@@ -2,6 +2,14 @@
 
 [使用说明书](user-guide.md) · [返回 README](../README.md) · [插件配置](../cordis.patch.yml)
 
+## 0.8.0 的改动
+
+- **Antigravity 原生插件与 MCP App**　新增 `adapters/mcp-app/`（SEP-1865 stdio MCP Server + 单文件 React UI）与 `adapters/antigravity-plugin/`（`plugin.json`、`mcp_config.json`、`skills/muse-code/SKILL.md` 与同步打包脚本）。提供侧栏（`aux_pane`，隐藏浮动输入框）与全屏工作台（`global`）双入口、长轮询实时事件流、宿主亮/暗主题同步、双向聊天引用/发送与侧栏文件打开；模型仅可调用 `open_muse_code` 与 `muse_*` 工具，审批/提问/账本重置/密钥/无沙箱仍严格限定面板内本人操作。
+- **共享嵌入式宿主**　抽出 `lib/embedded-host.js`，统一桌面版（`mode: 'desktop'`）与 Antigravity（`mode: 'antigravity'`）的内存路由、启动校验、进程组回收与 `probeCliInfo()` 只读诊断。`desktop/host.mjs` 改为薄封装，保持原有桌面安全边界不变。
+- **Rust/Wasm 核心增强**　`Choice` 新增 `cachedUsd`、`contextLimit`、`outputLimit`、`isCurrent` 与去重 `efforts`；`Ledger` 与 `Budget::snapshot()` 新增 `sessionCount` 与 `topSessions`（按花费降序最多 8 条会话，兼容旧 v1 账本）。
+- **后端与诊断路由**　持久化 `recentWorkspaces`（最多 8 个），新增受保护的 `GET /plugins/dsh-muse-code/cli-info`（版本/凭据/订阅额度/本机运行会话）与 `POST /plugins/dsh-muse-code/budget { action: 'reload-catalog' }`。
+- **界面与交互升级**　安全纯 React Markdown 渲染（标题/列表/引用/表格/分隔线/安全外链/项目文件芯片/长代码折叠，阻止 raw HTML 与 `javascript:` 链接）；斜杠命令面板（`/model`、`/effort`、`/mode`、`/workspace`、`/records`、`/resume`、`/budget`、`/cli`、`/stop`、`/new`）、上下方向键历史回溯、实时回合耗时与上轮耗时、带进度条的上下文压力提示、草稿体积预警、工具状态徽章与输出复制、最近项目快捷切换、CLI 与诊断折叠区、模型元数据与花费会话排行；CSS 优先读取 Antigravity `--color-*` 变量。
+
 ## 0.7.0 的改动
 
 - **原生恢复**　本人可在桌面版和 Harness 侧栏按项目浏览、预览和恢复 CLI 主会话。v0.6.0 的本机副本可通过编号摘要关联原会话。[图解](user-guide.md#恢复原生会话)

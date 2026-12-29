@@ -165,7 +165,8 @@ impl Budget {
             "reservedUsd":reserve, "availableUsd":round_usd(remaining-reserve).max(0.0),
             "locked":ledger.locked, "lockedCode":ledger.locked_code, "lockedReason":ledger.locked_reason,
             "lockedAt":ledger.locked_at, "spentUsdAtLock":ledger.spent_usd_at_lock, "status":status,
-            "agentUsd":ledger.agent_spend(), "calls":self.calls, "sessions":ledger.session_count(), "partial":ledger.partial(),
+            "agentUsd":ledger.agent_spend(), "calls":self.calls, "sessions":ledger.session_count(),
+            "sessionCount":ledger.session_count(), "topSessions":ledger.top_sessions(8), "partial":ledger.partial(),
             "catalogOk":self.catalog.max_prices.is_some(), "catalogPath":self.catalog.catalog_path,
             "lastModelId":ledger.last_model_id, "updatedAt":ledger.updated_at, "models":self.catalog.choices,
         })
@@ -450,5 +451,44 @@ mod tests {
         next.dispatch("reloadCatalog", rows).unwrap();
         assert_eq!(next.dispatch("recordTurnUsage", report).unwrap(), false);
         assert_eq!(next.ledger.spend(), 2.0);
+    }
+
+    #[test]
+    fn top_sessions_reports_highest_spenders_and_counts_in_order() {
+        let mut budget = Budget::default();
+        let mut run = |op: &str, args| budget.dispatch(op, args).unwrap();
+        run(
+            "reloadCatalog",
+            json!({"rows":[{"model_id":"m","cost":{"input":"1","output":"0"}}]}),
+        );
+        for (sid, tokens) in [
+            ("s-b", 2_000_000),
+            ("s-a", 2_000_000),
+            ("s-top", 5_000_000),
+            ("s-low", 500_000),
+        ] {
+            run(
+                "recordUsage",
+                json!({"report":{"sessionId":sid,"modelId":"m","cumulative":{"promptTokens":tokens}}}),
+            );
+        }
+        run(
+            "recordTurnUsage",
+            json!({"report":{"sessionId":"s-top","turnId":"t2","modelId":"m","usage":{"inputTokens":6_000_000}}}),
+        );
+        let snap = run("snapshot", Value::Null);
+        assert_eq!(snap["sessionCount"], 4);
+        assert_eq!(snap["sessions"], 4);
+        let top = snap["topSessions"].as_array().unwrap();
+        assert_eq!(top.len(), 4);
+        assert_eq!(top[0]["sessionId"], "s-top");
+        assert_eq!(top[0]["spentUsd"], 6.0);
+        assert_eq!(top[0]["calls"], 2);
+        assert_eq!(top[1]["sessionId"], "s-a");
+        assert_eq!(top[1]["spentUsd"], 2.0);
+        assert_eq!(top[2]["sessionId"], "s-b");
+        assert_eq!(top[2]["spentUsd"], 2.0);
+        assert_eq!(top[3]["sessionId"], "s-low");
+        assert_eq!(top[3]["spentUsd"], 0.5);
     }
 }

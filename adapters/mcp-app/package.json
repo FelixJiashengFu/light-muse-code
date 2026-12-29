@@ -1,0 +1,21 @@
+{
+  "name": "@felixjiashengfu/light-muse-code-mcp-app",
+  "version": "0.8.0",
+  "description": "Antigravity MCP App (SEP-1865) adapter for Muse Code (light-muse-code).",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
