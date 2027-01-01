@@ -95,8 +95,7 @@ test('Star opens the Muse Code repository only on user activation, using the hos
 	const { exports: client, internals } = loadClientBundle(CLIENT_PATH)
 	const url = 'https://github.com/FelixJiashengFu/light-muse-code'
 	const opens = []
-	for (const props of [{}, { antigravity: { onOpenLink: href => opens.push(href) } },
-		{ desktop: { openRepository: (...args) => opens.push(args) } }]) {
+	for (const props of [{}, { antigravity: { onOpenLink: href => opens.push(href) } }]) {
 		const view = createRenderer(internals).mount(client.__test.Panel, props)
 		const stars = findAll(view.tree, el => el.type === 'a' && el.props.className === 'mc-star')
 		assert.equal(stars.length, 1)
@@ -106,10 +105,12 @@ test('Star opens the Muse Code repository only on user activation, using the hos
 		assert.equal(link.rel, 'noopener noreferrer')
 		assert.match(link['aria-label'], /GitHub.*Star/)
 		let prevented = false
-		link.onClick({ preventDefault() { prevented = true } })
-		assert.equal(prevented, Boolean(props.desktop || props.antigravity))
+		link.onClick?.({ preventDefault() { prevented = true } })
+		assert.equal(prevented, Boolean(props.antigravity))
 	}
-	assert.deepEqual(opens, [url, []])
+	assert.deepEqual(opens, [url])
+	const desktop = createRenderer(internals).mount(client.__test.Panel, { desktop: {} })
+	assert.equal(findAll(desktop.tree, el => el.props?.className === 'mc-star').length, 0, 'desktop already has the project action in its rail')
 })
 
 test('Markdown 渲染支持标题/列表/表格/引用/安全链接/长代码折叠并阻止 XSS', () => {

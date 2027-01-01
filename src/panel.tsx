@@ -496,19 +496,14 @@ export function Panel(props: any) {
 				<span role="status" className="mc-status" data-status={locked || snapshot.disconnected ? 'error' : snapshot.status}>{status}</span>
 				{pending > 0 && <span className="dsw-mc-badge">{pending}</span>}
 				<div className="mc-head-tools">
-					<a className="mc-star" href={MUSE_REPOSITORY} target="_blank" rel="noopener noreferrer"
+					{!desktop && <a className="mc-star" href={MUSE_REPOSITORY} target="_blank" rel="noopener noreferrer"
 						title={starHint} aria-label={starHint} draggable={false}
-						onClick={event => {
-							if (desktop?.openRepository) {
-								event.preventDefault()
-								desktop.openRepository()
-							} else if (antigravity?.onOpenLink) {
-								event.preventDefault()
-								antigravity.onOpenLink(MUSE_REPOSITORY)
-							}
-						}}>
+						onClick={antigravity?.onOpenLink ? event => {
+							event.preventDefault()
+							antigravity.onOpenLink(MUSE_REPOSITORY)
+						} : undefined}>
 						<Icon name="star" size={15}/><span><span className="mc-star-platform">GitHub </span>Star</span>
-					</a>
+					</a>}
 					<button type="button" className="mc-btn mc-record-button" data-shortcut="records" aria-label="会话记录"
 						data-auto={!!snapshot.historyAuto} title={snapshot.historyAuto ? '会话记录 · 本次自动保存已开启' : '会话记录 (Ctrl / ⌘ + F)'} onClick={() => open('records')}>
 						<Icon name="history" size={18} /><span>记录</span>

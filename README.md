@@ -5,7 +5,7 @@
 <h1 align="center">Muse Code</h1>
 
 <p align="center">
-  <a href="https://github.com/FelixJiashengFu/light-muse-code#start-of-content"><img src="https://raw.githubusercontent.com/FelixJiashengFu/light-muse-code/main/docs/images/github-star.svg" width="158" height="34" alt="Star Muse Code on GitHub"></a><br>
+  <a href="https://github.com/FelixJiashengFu/light-muse-code#start-of-content" title="打开仓库后，点击右上角的 Star"><img src="https://raw.githubusercontent.com/FelixJiashengFu/light-muse-code/main/.github/star-zh.svg" width="182" height="36" alt="在 GitHub 点星 · light-muse-code"></a><br>
   如果 Muse Code 帮到了你，欢迎点亮仓库右上角的 <strong>Star</strong>。
 </p>
 
@@ -31,7 +31,7 @@
 
 独立桌面版自带 Electron 运行环境和 Rust/Wasm 核心，**无需安装 DeepSeek Harness、Node.js 或 Rust**。依然需要在本机安装并登录 [Muse Code CLI](https://muse.meta.ai/)。这是一个社区开发的客户端。
 
-**v0.8.1** 在会话面板顶部增加了 GitHub Star 入口。点击后打开项目仓库，由你在 GitHub 上确认是否点星。
+**v0.8.1** 在插件会话面板顶部和独立桌面版左侧栏增加了 GitHub Star 入口。点击后打开项目仓库，由你在 GitHub 上确认是否点星。
 
 **v0.8.0 全面增强并原生适配 Antigravity。** 新增 SEP-1865 MCP App 插件（支持侧栏面板与全屏工作台、`open_muse_code` 与 `muse_*` 工具、文件跳转、回复双向引用）、安全 Markdown 排版（标题/列表/引用/表格/长代码折叠）、斜杠快捷命令与输入历史、最近项目一键切换、CLI 诊断、模型上下文/缓存价格/推理档位提示、花费会话排行与价格目录重载。[查看 Antigravity 接入说明](#在-antigravity-中使用)
 
@@ -141,7 +141,7 @@ dsh plugin --profile desktop add dsh-muse-code@latest --ignore-scripts
 
 ## 验证与开发
 
-**v0.8.1** 的 [Windows、Linux、macOS arm64 和 macOS x64 构建](https://github.com/FelixJiashengFu/light-muse-code/actions/runs/53070444437)均通过启动检查。检查覆盖桌面应用的 Star 入口和本地桥接接口，未调用付费模型。
+**v0.8.1** 的[桌面构建](https://github.com/FelixJiashengFu/light-muse-code/actions/workflows/desktop.yml)在 Windows、Linux、macOS arm64 和 macOS x64 上检查启动流程、桌面版的 Star 入口和本地桥接接口。检查使用隔离的本地环境，无需调用付费模型。
 
 **v0.8.0**　在 macOS (Apple Silicon) 上完成全量本地验证：Rust `fmt --check`、`clippy -D warnings`、16 项 `cargo test` 及 Wasm 重建通过；`npm run build` 生成可复现 `lib/client.js`（391.2 KiB）；`npm test` 104 项全部通过（含 31 项面板渲染与新增 Markdown/诊断/最近项目测试），`verify-client` 26 项通过；`npm run test:mcp-app` 3 项端到端测试全部通过（握手、单文件 UI、安全边界、并发长轮询即时唤醒、`$9.99` 超限停机锁定与退出零残留）；`npm run test:resume` 用真实 Muse Code CLI 1.5.5（离线 Echo + 回环 Responses）2 项通过，未发起付费请求。已在 Antigravity 实时发现并加载 `light-muse-code` 插件及 `light-muse-code_muse` MCP 服务。受本机内盘空间（约 482 MiB 可用）及 GitHub Actions 账单限制影响，v0.8.0 暂未打包新的独立桌面安装包。[技术参考](docs/reference.md#080-的改动)
 

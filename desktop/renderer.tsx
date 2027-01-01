@@ -14,7 +14,7 @@ interface DesktopBridge extends DesktopTransport {
 	pickFolder(): Promise<string | null>
 	info(): Promise<AppInfo>
 	openMuseSite(): Promise<void>
-	openRepository(): Promise<void>
+	openProjectSite(): Promise<void>
 	exportFile(markdown: string): Promise<boolean>
 }
 declare global { interface Window { museDesktop: DesktopBridge } }
@@ -215,6 +215,12 @@ function DesktopApp() {
 			</div>
 			<div className="desk-bottom">
 				<Usage budget={snapshot.budget} open={showBudget} />
+				<button type="button" className="desk-rail-button" data-desktop="github-star"
+					title="打开 Muse Code 的 GitHub 仓库，点击右上角的 Star 支持项目"
+					onClick={() => void bridge.openProjectSite().catch(fail)}>
+					<Icon name="star" size={17} />
+					在 GitHub 上点星
+				</button>
 				<div className="desk-cli">
 					<span className="desk-row"><i data-ready={!!info?.cliVersion}/>Muse CLI</span>
 					<small title={info?.cliVersion || ''}>{checking ? '检测中…' : info?.cliVersion || '未检测到'}</small>
@@ -228,8 +234,7 @@ function DesktopApp() {
 		</aside>
 		<main>
 			{error && <div className="desk-alert" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="关闭提示"><Icon name="close" /></button></div>}
-			<Panel key={workspace} desktop={{ workspace, canChoose, chooseFolder, selectRecent, onOpenBudget: showBudget,
-				openRepository: () => void bridge.openRepository().catch(fail), startPage, exportFile: bridge.exportFile }} />
+			<Panel key={workspace} desktop={{ workspace, canChoose, chooseFolder, selectRecent, onOpenBudget: showBudget, startPage, exportFile: bridge.exportFile }} />
 		</main>
 		{dialog?.kind === 'budget' && <Modal title="花费管理" close={close}>
 			<BudgetBar budget={snapshot.budget} desktop />
