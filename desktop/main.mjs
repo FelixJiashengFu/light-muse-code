@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { promisify } from 'node:util'
 import { createDesktopHost, resolveDesktopLaunch } from './host.mjs'
 import { exportConversation } from './export.mjs'
+import { MUSE_REPOSITORY } from '../src/repository.js'
 
 const smoke = process.argv.includes('--smoke-test')
 const scratch = smoke ? mkdtempSync(join(tmpdir(), 'muse-smoke-')) : undefined
@@ -75,6 +76,7 @@ function registerIPC() {
 	})
 	handle('info', async () => ({ version: app.getVersion(), platform: process.platform, cliVersion: await cliVersion() }))
 	handle('website', () => shell.openExternal(website))
+	handle('repository', () => shell.openExternal(MUSE_REPOSITORY))
 	handle('export', text => exportConversation(text, options => dialog.showSaveDialog(window, options)))
 	handle('folder', async () => {
 		const result = await dialog.showOpenDialog(window, {
@@ -168,6 +170,7 @@ async function launch() {
 		do {
 			const ready = await window.webContents.executeJavaScript(`(async () => {
 				if (!document.querySelector('[data-desktop="download"]')) return false
+				if (!document.querySelector('.mc-star') || typeof window.museDesktop.openRepository !== 'function') return false
 				const state = await window.museDesktop.request('/plugins/dsh-muse-code/state')
 				return state.ok && state.snapshot?.budget?.capUsd === 10 && !state.snapshot.enabled
 			})()`)

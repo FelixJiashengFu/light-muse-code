@@ -201,7 +201,7 @@ function StudioShell({ mcpApp, agyBridge, intent, hostInfo }: { mcpApp: McpApp, 
 					<header className="agy-brand">
 						<Mark />
 						<h1>Muse Code</h1>
-						<small>v{hostInfo?.pluginVersion || '0.8.0'}</small>
+						<small>v{hostInfo?.pluginVersion || '0.8.1'}</small>
 					</header>
 					<div className="agy-rail-group">
 						<h2>当前项目</h2>
@@ -280,7 +280,7 @@ function AgyRoot() {
 	useEffect(() => {
 		let alive = true
 		let detachTransport: (() => void) | undefined
-		const mcpApp = new McpApp({ name: 'light-muse-code', version: '0.8.0' }, {})
+		const mcpApp = new McpApp({ name: 'light-muse-code', version: '0.8.1' }, {})
 		appRef.current = mcpApp
 		bridgeRef.current = createAgyHostBridge(
 			mcpApp,

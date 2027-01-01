@@ -150,6 +150,7 @@ export function createAgyHostBridge(app: any, getWorkspace: () => string | undef
 				window.open(parsed.href, '_blank', 'noopener,noreferrer')
 				return true
 			} catch {
+				onToast('无法打开链接，请在浏览器中打开。')
 				return false
 			}
 		}

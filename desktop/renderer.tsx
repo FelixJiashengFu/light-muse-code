@@ -14,6 +14,7 @@ interface DesktopBridge extends DesktopTransport {
 	pickFolder(): Promise<string | null>
 	info(): Promise<AppInfo>
 	openMuseSite(): Promise<void>
+	openRepository(): Promise<void>
 	exportFile(markdown: string): Promise<boolean>
 }
 declare global { interface Window { museDesktop: DesktopBridge } }
@@ -227,7 +228,8 @@ function DesktopApp() {
 		</aside>
 		<main>
 			{error && <div className="desk-alert" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="关闭提示"><Icon name="close" /></button></div>}
-			<Panel key={workspace} desktop={{ workspace, canChoose, chooseFolder, selectRecent, onOpenBudget: showBudget, startPage, exportFile: bridge.exportFile }} />
+			<Panel key={workspace} desktop={{ workspace, canChoose, chooseFolder, selectRecent, onOpenBudget: showBudget,
+				openRepository: () => void bridge.openRepository().catch(fail), startPage, exportFile: bridge.exportFile }} />
 		</main>
 		{dialog?.kind === 'budget' && <Modal title="花费管理" close={close}>
 			<BudgetBar budget={snapshot.budget} desktop />

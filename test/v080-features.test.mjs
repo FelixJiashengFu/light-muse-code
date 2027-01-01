@@ -17,14 +17,16 @@ function fixture(t) {
 	const ws1 = join(root, 'project-a')
 	const ws2 = join(root, 'project-b')
 	const catalog = join(root, '.local', 'share', 'muse', 'model-catalog')
-	const bin = join(root, 'fake-muse.mjs')
+	const script = join(root, 'fake-muse.mjs')
+	const bin = process.platform === 'win32' ? join(root, 'muse.cmd') : script
 	for (const d of [stateDir, ws1, ws2, catalog]) mkdirSync(d, { recursive: true })
-	writeFileSync(bin, `#!/usr/bin/env node
+	writeFileSync(script, `#!/usr/bin/env node
 if (process.argv[2] === '--version') { console.log('Muse Code 1.5.5 (1.5.5-test)'); process.exit(0) }
 if (process.argv[2] === 'usage') { console.log(JSON.stringify({ ok: true })); process.exit(0) }
 if (process.argv[2] === 'sessions') { console.log(JSON.stringify({ sessions: [{ sessionId: 'ses-1', name: 'demo' }] })); process.exit(0) }
 process.exit(0)
 `, { mode: 0o700 })
+	if (bin !== script) writeFileSync(bin, `@echo off\r\n"${process.execPath}" "${script}" %*\r\n`)
 	const env = { HOME: root, USERPROFILE: root, MUSE_BIN: bin, META_API_KEY: '' }
 	const saved = { ...process.env }
 	Object.assign(process.env, env)
@@ -89,6 +91,27 @@ test('embedded host 持久化 recentWorkspaces、支持 reload-catalog 和 cli-i
 	assert.equal(cli.cli.runningSessions.length, 1)
 })
 
+test('Star opens the Muse Code repository only on user activation, using the host when embedded', () => {
+	const { exports: client, internals } = loadClientBundle(CLIENT_PATH)
+	const url = 'https://github.com/FelixJiashengFu/light-muse-code'
+	const opens = []
+	for (const props of [{}, { antigravity: { onOpenLink: href => opens.push(href) } },
+		{ desktop: { openRepository: (...args) => opens.push(args) } }]) {
+		const view = createRenderer(internals).mount(client.__test.Panel, props)
+		const stars = findAll(view.tree, el => el.type === 'a' && el.props.className === 'mc-star')
+		assert.equal(stars.length, 1)
+		const link = stars[0].props
+		assert.equal(link.href, url)
+		assert.equal(link.target, '_blank')
+		assert.equal(link.rel, 'noopener noreferrer')
+		assert.match(link['aria-label'], /GitHub.*Star/)
+		let prevented = false
+		link.onClick({ preventDefault() { prevented = true } })
+		assert.equal(prevented, Boolean(props.desktop || props.antigravity))
+	}
+	assert.deepEqual(opens, [url, []])
+})
+
 test('Markdown 渲染支持标题/列表/表格/引用/安全链接/长代码折叠并阻止 XSS', () => {
 	const { exports: clientExports, internals } = loadClientBundle(CLIENT_PATH)
 	const { store, Panel } = clientExports.__test
@@ -130,8 +153,9 @@ test('Markdown 渲染支持标题/列表/表格/引用/安全链接/长代码折
 	assert.ok(findAll(handle.tree, el => el.type === 'ul').length)
 	assert.ok(findAll(handle.tree, el => el.type === 'blockquote').length)
 	assert.ok(findAll(handle.tree, el => el.type === 'table').length)
-	const links = findAll(handle.tree, el => el.type === 'a')
-	assert.equal(links.length, 1, 'only https link rendered')
+	const [log] = findAll(handle.tree, el => el.props?.role === 'log')
+	const links = findAll(log, el => el.type === 'a')
+	assert.equal(links.length, 1, 'only https link rendered in the transcript')
 	assert.match(links[0].props.href, /^https:\/\/example\.com\/?$/)
 	assert.equal(findAll(handle.tree, el => el.type === 'script').length, 0)
 	assert.ok(textOf(handle.tree).includes('javascript:alert(1)'))

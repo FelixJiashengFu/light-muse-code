@@ -1,6 +1,6 @@
 {
   "name": "@felixjiashengfu/light-muse-code-mcp-app",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Antigravity MCP App (SEP-1865) adapter for Muse Code (light-muse-code).",
   "private": true,
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "dsh-muse-code",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Muse Code for DeepSeek Harness, standalone desktop, and Antigravity: live sidebar/studio panel, rich Markdown, native session resume, local history, and $10 hard spend guard powered by Rust/Wasm.",
   "type": "module",
   "main": "lib/index.js",

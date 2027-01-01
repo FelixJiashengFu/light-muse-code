@@ -76,6 +76,26 @@
 .mc-status[data-status="idle"] { color: var(--success); }
 .mc-status[data-status="running"], .mc-status[data-status="starting"] { color: var(--accent); }
 .mc-status[data-status="error"] { color: var(--danger); }
+.mc-head-tools .mc-star {
+	display: inline-flex; align-items: center; justify-content: center; gap: 5px; flex: none;
+	min-height: 29px; padding: 0 9px; margin-right: 4px; border-radius: 8px;
+	border: 1px solid var(--edge); background: var(--tint); color: var(--ink);
+	font-size: 12px; font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap;
+}
+.mc-star svg { color: var(--warn); fill: #ffcf54; stroke-width: 1.5; }
+.mc-head-tools .mc-star:hover { background: var(--hover); border-color: var(--warn); }
+.mc-head-tools .mc-star:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@container muse (max-width: 490px) {
+	.mc-star-platform { display: none; }
+	.mc-head-tools .mc-star { padding-inline: 7px; margin-right: 1px; }
+}
+@container muse (max-width: 360px) {
+	.mc-chat > .mc-head { flex-wrap: wrap; }
+	.mc-chat > .mc-head:has(.dsw-mc-badge) .mc-star > span { display: none; }
+}
+@container muse (max-width: 304px) {
+	.mc-star > span { display: none; }
+}
 
 /* One disclosure takes the whole budget row, including the progress track. */
 .mc-budget {

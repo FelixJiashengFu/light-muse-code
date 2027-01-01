@@ -4,6 +4,7 @@ const {contextBridge, ipcRenderer} = require('electron')
 contextBridge.exposeInMainWorld('museDesktop', {
 	info: () => ipcRenderer.invoke('muse:info'),
 	openMuseSite: () => ipcRenderer.invoke('muse:website'),
+	openRepository: () => ipcRenderer.invoke('muse:repository'),
 	exportFile: text => ipcRenderer.invoke('muse:export', text),
 	pickFolder: () => ipcRenderer.invoke('muse:folder'),
 	request: (path, body) => ipcRenderer.invoke('muse:request', path, body),

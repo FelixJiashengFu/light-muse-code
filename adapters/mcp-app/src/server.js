@@ -23,7 +23,7 @@ import { EMBEDDED_GET_ROUTES, EMBEDDED_POST_ROUTES } from '../../../lib/embedded
 import { createHostBridge } from './host-bridge.js'
 
 const APP_URI = 'ui://light-muse-code/app.html'
-const VERSION = '0.8.0'
+const VERSION = '0.8.1'
 const HERE = dirname(fileURLToPath(import.meta.url))
 
 function parseArgs(argv) {

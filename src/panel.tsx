@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { BASE, HIDDEN_KINDS, post, store, useSnapshot } from './store'
 import { Icon, Mark } from './icons'
+import { MUSE_REPOSITORY } from './repository.js'
 import { ApprovalCard, QuestionCard, SandboxNotice } from './notices'
 import { BudgetBar } from './budget'
 import { APPROVAL_MODES, SettingsStrip } from './settings'
@@ -15,6 +16,8 @@ const statuses: Record<string, string> = {
 const MAX_BODY_BYTES = 64 * 1024
 const WARN_DRAFT_BYTES = 16 * 1024
 const MAX_HISTORY = 30
+
+const starHint = '打开 Muse Code 的 GitHub 仓库，点击右上角的 Star 支持项目'
 
 const encoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null
 function utf8Bytes(text: string): number {
@@ -493,6 +496,19 @@ export function Panel(props: any) {
 				<span role="status" className="mc-status" data-status={locked || snapshot.disconnected ? 'error' : snapshot.status}>{status}</span>
 				{pending > 0 && <span className="dsw-mc-badge">{pending}</span>}
 				<div className="mc-head-tools">
+					<a className="mc-star" href={MUSE_REPOSITORY} target="_blank" rel="noopener noreferrer"
+						title={starHint} aria-label={starHint} draggable={false}
+						onClick={event => {
+							if (desktop?.openRepository) {
+								event.preventDefault()
+								desktop.openRepository()
+							} else if (antigravity?.onOpenLink) {
+								event.preventDefault()
+								antigravity.onOpenLink(MUSE_REPOSITORY)
+							}
+						}}>
+						<Icon name="star" size={15}/><span><span className="mc-star-platform">GitHub </span>Star</span>
+					</a>
 					<button type="button" className="mc-btn mc-record-button" data-shortcut="records" aria-label="会话记录"
 						data-auto={!!snapshot.historyAuto} title={snapshot.historyAuto ? '会话记录 · 本次自动保存已开启' : '会话记录 (Ctrl / ⌘ + F)'} onClick={() => open('records')}>
 						<Icon name="history" size={18} /><span>记录</span>

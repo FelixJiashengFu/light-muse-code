@@ -25,7 +25,7 @@ function createStderrLogger() {
 	}
 }
 
-export function createHostBridge({ stateDir, workspace, version = '0.8.0' } = {}) {
+export function createHostBridge({ stateDir, workspace, version = '0.8.1' } = {}) {
 	const logger = createStderrLogger()
 	const host = createEmbeddedHost({ stateDir, workspace, mode: 'antigravity', logger })
 

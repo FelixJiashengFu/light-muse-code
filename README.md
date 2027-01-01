@@ -5,12 +5,17 @@
 <h1 align="center">Muse Code</h1>
 
 <p align="center">
+  <a href="https://github.com/FelixJiashengFu/light-muse-code#start-of-content"><img src="https://raw.githubusercontent.com/FelixJiashengFu/light-muse-code/main/docs/images/github-star.svg" width="158" height="34" alt="Star Muse Code on GitHub"></a><br>
+  如果 Muse Code 帮到了你，欢迎点亮仓库右上角的 <strong>Star</strong>。
+</p>
+
+<p align="center">
   <strong>在独立桌面应用、DeepSeek Harness 侧栏或 Antigravity 中使用 Muse Code CLI</strong><br>
   打开本地项目，恢复原有 Muse 会话，审阅命令并管理花费。
 </p>
 
 <p align="center">
-  <a href="#下载">下载 / 安装 v0.8.0</a> ·
+  <a href="#下载">下载 / 安装 v0.8.1</a> ·
   <a href="#在-antigravity-中使用">Antigravity 插件</a> ·
   <a href="docs/user-guide.md">中文使用说明书</a> ·
   <a href="docs/reference.md">技术参考</a> ·
@@ -26,6 +31,8 @@
 
 独立桌面版自带 Electron 运行环境和 Rust/Wasm 核心，**无需安装 DeepSeek Harness、Node.js 或 Rust**。依然需要在本机安装并登录 [Muse Code CLI](https://muse.meta.ai/)。这是一个社区开发的客户端。
 
+**v0.8.1** 在会话面板顶部增加了 GitHub Star 入口。点击后打开项目仓库，由你在 GitHub 上确认是否点星。
+
 **v0.8.0 全面增强并原生适配 Antigravity。** 新增 SEP-1865 MCP App 插件（支持侧栏面板与全屏工作台、`open_muse_code` 与 `muse_*` 工具、文件跳转、回复双向引用）、安全 Markdown 排版（标题/列表/引用/表格/长代码折叠）、斜杠快捷命令与输入历史、最近项目一键切换、CLI 诊断、模型上下文/缓存价格/推理档位提示、花费会话排行与价格目录重载。[查看 Antigravity 接入说明](#在-antigravity-中使用)
 
 **v0.7.0 支持原生恢复。** 重新打开项目后，点 **恢复会话**，或进入 **记录 → Muse 会话**，选择曾经的对话并确认。后续任务沿用原会话 ID 和 Muse 保留的上下文。无需事先在客户端保存副本。[查看恢复步骤](docs/user-guide.md#恢复原生会话)
@@ -34,15 +41,15 @@
 
 | 平台 | 安装包 | 如何打开 |
 | --- | --- | --- |
-| **Antigravity 插件** | [下载 v0.8.0 插件 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/light-muse-code-antigravity-v0.8.0.zip) | 解压到 `~/.gemini/config/plugins/light-muse-code/`，或源码运行 `npm run build:mcp-app && npm run sync:antigravity` |
-| **DeepSeek Harness** | [下载 v0.8.0 插件 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/dsh-muse-code-v0.8.0.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
+| **Antigravity 插件** | [下载 v0.8.1 插件 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/light-muse-code-antigravity-v0.8.1.zip) | 解压到 `~/.gemini/config/plugins/light-muse-code/`，或源码运行 `npm run build:mcp-app && npm run sync:antigravity` |
+| **DeepSeek Harness** | [下载 v0.8.1 插件 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/dsh-muse-code-v0.8.1.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
 | **macOS · Apple 芯片** | [下载 v0.7.0 arm64 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-arm64.zip) | v0.7.0 桌面安装包（v0.8.0 可从源码执行 `npm run build:desktop && npm run package:desktop` 构建） |
 | **macOS · Intel** | [下载 v0.7.0 x64 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-x64.zip) | v0.7.0 桌面安装包（同上） |
 | **Windows · x64** | [下载 v0.7.0 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Windows-x64.zip) | v0.7.0 桌面安装包（完整解压后运行 `Muse Code.exe`） |
 | **Linux · x64** | [下载 v0.7.0 tar.gz](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Linux-x64.tar.gz) | v0.7.0 桌面安装包（解压后运行 `./muse-code`） |
 
 > [!IMPORTANT]
-> v0.8.0 优先发布 Antigravity 与 DeepSeek Harness 插件归档；独立桌面安装包暂保留 v0.7.0 作为下载回退，待 CI 额度或本机构建磁盘余量充足后补传。请从[本项目发布页](https://github.com/FelixJiashengFu/light-muse-code/releases)下载，并核对 SHA-256 校验值（[v0.8.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.0/SHA256SUMS.txt) · [v0.7.0](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/SHA256SUMS.txt)）。macOS 桌面包使用 ad-hoc 签名，Windows 桌面包未做发布者签名，系统可能拦截首次启动。
+> v0.8.1 插件可从[本项目发布页](https://github.com/FelixJiashengFu/light-muse-code/releases/tag/v0.8.1)下载，请核对 [SHA-256 校验值](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/SHA256SUMS.txt)。桌面包的 macOS 版本采用 ad-hoc 签名，Windows 版本未做发布者签名，系统可能提示确认。
 
 ## 在 Antigravity 中使用
 
@@ -100,9 +107,15 @@ npm run sync:antigravity   # 同步到 ~/.gemini/config/plugins/light-muse-code/
 ## 在 Harness 中使用
 
 > [!NOTE]
-> v0.8.0 插件支持 DeepSeek Harness **0.3.0-rc.1 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
+> v0.8.1 插件支持 DeepSeek Harness **0.3.0-rc.1 至 0.4.x**。更旧的 Harness 请使用 [v0.4.0 插件](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.4.0/dsh-muse-code-v0.4.0.zip)。
 
-安装 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 后，解压上方的插件 ZIP。打开 **插件 → 添加插件**，填入包含 `package.json` 和 `cordis.patch.yml` 的目录绝对路径。安装后点 **立即启用**。
+可从 [npm](https://www.npmjs.com/package/dsh-muse-code) 安装或更新，完成后重启 DeepSeek Harness。
+
+```bash
+dsh plugin --profile desktop add dsh-muse-code@latest --ignore-scripts
+```
+
+也可以使用上方的插件 ZIP。解压后在 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) 打开 **插件 → 添加插件**，填入包含 `package.json` 和 `cordis.patch.yml` 的目录绝对路径。安装后点 **立即启用**。
 
 <img src="docs/images/muse-toggle.png" alt="聊天输入框左侧的 Muse 开关" width="510">
 

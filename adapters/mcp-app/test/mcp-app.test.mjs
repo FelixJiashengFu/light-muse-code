@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { test } from 'node:test'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..', '..')
@@ -17,7 +17,8 @@ function makeFixture(t, { cost = '0.01' } = {}) {
 	const dataDir = join(root, 'data')
 	const workspace = join(root, 'project')
 	const pidFile = join(root, 'fake.pid')
-	const bin = join(root, 'fake-muse.mjs')
+	const script = join(root, 'fake-muse.mjs')
+	const bin = process.platform === 'win32' ? join(root, 'muse.cmd') : script
 	const catalog = join(root, '.local', 'share', 'muse', 'model-catalog')
 	for (const dir of [dataDir, workspace, catalog]) mkdirSync(dir, { recursive: true })
 	writeFileSync(join(catalog, 'test.json'), JSON.stringify({
@@ -33,14 +34,15 @@ function makeFixture(t, { cost = '0.01' } = {}) {
 			}
 		]
 	}))
-	writeFileSync(bin, `#!/usr/bin/env node
+	writeFileSync(script, `#!/usr/bin/env node
 import { writeFileSync } from 'node:fs'
 if (process.argv[2] === '--version') { console.log('Muse Code 1.5.5 (1.5.5-test)'); process.exit(0) }
 if (process.argv[2] === 'usage') { console.log(JSON.stringify({ tier: 'test', remaining: 1 })); process.exit(0) }
 if (process.argv[2] === 'sessions') { console.log(JSON.stringify({ sessions: [] })); process.exit(0) }
 writeFileSync(${JSON.stringify(pidFile)}, String(process.pid))
-await import(${JSON.stringify(new URL(`file://${FAKE_MUSE}`).href)})
+await import(${JSON.stringify(pathToFileURL(FAKE_MUSE).href)})
 `, { mode: 0o700 })
+	if (bin !== script) writeFileSync(bin, `@echo off\r\n"${process.execPath}" "${script}" %*\r\n`)
 
 	const child = spawn(process.execPath, [SERVER_PATH, `--data-dir=${dataDir}`], {
 		env: {
@@ -124,6 +126,8 @@ test('MCP App 握手、单文件 UI 资源、entrypoints 与工具可见性完�
 	const resRead = await f.rpc('resources/read', { uri: 'ui://light-muse-code/app.html' })
 	const html = resRead.contents[0].text
 	assert.ok(html.includes('<div id="root"></div>'))
+	assert.ok(html.includes('https://github.com/FelixJiashengFu/light-muse-code'))
+	assert.ok(html.includes('mc-star'))
 	assert.ok(!/<script\s+src=/i.test(html), 'no external scripts allowed')
 	assert.ok(Buffer.byteLength(html, 'utf8') < 10 * 1024 * 1024, 'under 10 MiB limit')
 
