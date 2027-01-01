@@ -43,13 +43,13 @@
 | --- | --- | --- |
 | **Antigravity 插件** | [下载 v0.8.1 插件 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/light-muse-code-antigravity-v0.8.1.zip) | 解压到 `~/.gemini/config/plugins/light-muse-code/`，或源码运行 `npm run build:mcp-app && npm run sync:antigravity` |
 | **DeepSeek Harness** | [下载 v0.8.1 插件 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/dsh-muse-code-v0.8.1.zip) | 解压后在 [Harness 中添加插件](#在-harness-中使用) |
-| **macOS · Apple 芯片** | [下载 v0.7.0 arm64 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-arm64.zip) | v0.7.0 桌面安装包（v0.8.0 可从源码执行 `npm run build:desktop && npm run package:desktop` 构建） |
-| **macOS · Intel** | [下载 v0.7.0 x64 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-macOS-x64.zip) | v0.7.0 桌面安装包（同上） |
-| **Windows · x64** | [下载 v0.7.0 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Windows-x64.zip) | v0.7.0 桌面安装包（完整解压后运行 `Muse Code.exe`） |
-| **Linux · x64** | [下载 v0.7.0 tar.gz](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.7.0/Muse-Code-v0.7.0-Linux-x64.tar.gz) | v0.7.0 桌面安装包（解压后运行 `./muse-code`） |
+| **macOS · Apple 芯片** | [下载 v0.8.1 arm64 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/Muse-Code-v0.8.1-macOS-arm64.zip) | 解压后将 Muse Code.app 拖到“应用程序” |
+| **macOS · Intel** | [下载 v0.8.1 x64 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/Muse-Code-v0.8.1-macOS-x64.zip) | 解压后将 Muse Code.app 拖到“应用程序” |
+| **Windows · x64** | [下载 v0.8.1 ZIP](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/Muse-Code-v0.8.1-Windows-x64.zip) | 完整解压后运行 `Muse Code.exe` |
+| **Linux · x64** | [下载 v0.8.1 tar.gz](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/Muse-Code-v0.8.1-Linux-x64.tar.gz) | 解压后运行 `muse-code` |
 
 > [!IMPORTANT]
-> v0.8.1 插件可从[本项目发布页](https://github.com/FelixJiashengFu/light-muse-code/releases/tag/v0.8.1)下载，请核对 [SHA-256 校验值](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/SHA256SUMS.txt)。桌面包的 macOS 版本采用 ad-hoc 签名，Windows 版本未做发布者签名，系统可能提示确认。
+> v0.8.1 桌面包和插件可从[本项目发布页](https://github.com/FelixJiashengFu/light-muse-code/releases/tag/v0.8.1)下载，请核对 [SHA-256 校验值](https://github.com/FelixJiashengFu/light-muse-code/releases/download/v0.8.1/SHA256SUMS.txt)。桌面包的 macOS 版本采用 ad-hoc 签名，Windows 版本未做发布者签名，系统可能提示确认。
 
 ## 在 Antigravity 中使用
 
@@ -140,6 +140,8 @@ dsh plugin --profile desktop add dsh-muse-code@latest --ignore-scripts
 [为什么还有余额却被锁定](docs/user-guide.md#还有余额却被锁定) · [定价与账本格式](docs/reference.md#花费上限) · [常见问题](docs/user-guide.md#排查问题) · [沙箱排查](docs/reference.md#沙箱排查)
 
 ## 验证与开发
+
+**v0.8.1** 的 [Windows、Linux、macOS arm64 和 macOS x64 构建](https://github.com/FelixJiashengFu/light-muse-code/actions/runs/53070444437)均通过启动检查。检查覆盖桌面应用的 Star 入口和本地桥接接口，未调用付费模型。
 
 **v0.8.0**　在 macOS (Apple Silicon) 上完成全量本地验证：Rust `fmt --check`、`clippy -D warnings`、16 项 `cargo test` 及 Wasm 重建通过；`npm run build` 生成可复现 `lib/client.js`（391.2 KiB）；`npm test` 104 项全部通过（含 31 项面板渲染与新增 Markdown/诊断/最近项目测试），`verify-client` 26 项通过；`npm run test:mcp-app` 3 项端到端测试全部通过（握手、单文件 UI、安全边界、并发长轮询即时唤醒、`$9.99` 超限停机锁定与退出零残留）；`npm run test:resume` 用真实 Muse Code CLI 1.5.5（离线 Echo + 回环 Responses）2 项通过，未发起付费请求。已在 Antigravity 实时发现并加载 `light-muse-code` 插件及 `light-muse-code_muse` MCP 服务。受本机内盘空间（约 482 MiB 可用）及 GitHub Actions 账单限制影响，v0.8.0 暂未打包新的独立桌面安装包。[技术参考](docs/reference.md#080-的改动)
 
