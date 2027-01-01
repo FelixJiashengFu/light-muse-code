@@ -14,6 +14,7 @@ interface DesktopBridge extends DesktopTransport {
 	pickFolder(): Promise<string | null>
 	info(): Promise<AppInfo>
 	openMuseSite(): Promise<void>
+	openProjectSite(): Promise<void>
 	exportFile(markdown: string): Promise<boolean>
 }
 declare global { interface Window { museDesktop: DesktopBridge } }
@@ -214,6 +215,12 @@ function DesktopApp() {
 			</div>
 			<div className="desk-bottom">
 				<Usage budget={snapshot.budget} open={showBudget} />
+				<button type="button" className="desk-rail-button" onClick={() => void bridge.openProjectSite().catch(fail)}>
+					<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+						<path d="m12 2 3.1 6.5 7.1 1-5.2 5.1 1.3 7.1L12 18.3l-6.3 3.4 1.3-7.1-5.2-5.1 7.1-1z"/>
+					</svg>
+					在 GitHub 上点星
+				</button>
 				<div className="desk-cli">
 					<span className="desk-row"><i data-ready={!!info?.cliVersion}/>Muse CLI</span>
 					<small title={info?.cliVersion || ''}>{checking ? '检测中…' : info?.cliVersion || '未检测到'}</small>

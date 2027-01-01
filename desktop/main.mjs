@@ -75,6 +75,7 @@ function registerIPC() {
 	})
 	handle('info', async () => ({ version: app.getVersion(), platform: process.platform, cliVersion: await cliVersion() }))
 	handle('website', () => shell.openExternal(website))
+	handle('project', () => shell.openExternal('https://github.com/FelixJiashengFu/light-muse-code'))
 	handle('export', text => exportConversation(text, options => dialog.showSaveDialog(window, options)))
 	handle('folder', async () => {
 		const result = await dialog.showOpenDialog(window, {
